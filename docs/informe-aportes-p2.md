@@ -10,15 +10,13 @@ Universidad Nacional de Colombia, Sede Bogotá · 2026-II
 | Integrante 2: Sergio Tovar Vásquez | por completar | Cliente — núcleo HTTP, autenticación y pruebas del cliente |
 | Integrante 3: Oscar Daniel Aguas Quiroz | por completar | Backend — pruebas unitarias y con dobles |
 | Integrante 4: Nicolás Arturo Jaramillo Garrido | por completar | Integración, cobertura y trazabilidad |
-| Integrante 5: Jorge Andrés Hernández García | por completar | Depuración, mejoras, repositorio y video |
+| Integrante 5: Jorge Andrés Hernández García | por completar | Depuración, mejoras y repositorio |
 
 Grupo: *por completar* · Repositorio: <https://github.com/JuanDiegoMT/Ingesof2>
-(etiqueta `v0.2.0`) · Video de demostración: *por completar*
+(etiqueta `v0.2.0`)
 
 > Esta tabla debe coincidir con el historial real de commits y pull requests del
 > repositorio, como exige la rúbrica del Prototipo 2 (secciones 8 y 9 de la guía).
-> Los números de PR marcados como `#__` se completan con los reales al momento
-> de la entrega.
 
 ---
 
@@ -53,8 +51,8 @@ Integración de la rúbrica).
 - Respetó la arquitectura acordada: la vista no llama directamente a la API, sino
   que habla con el viewmodel y el repositorio del cliente.
 
-**Evidencia:** rama `cliente-vistas` · PR #__ · commits de HTML, CSS y las vistas
-de sensores y estados.
+**Evidencia:** rama `cliente-vistas` · commits de HTML, CSS y las vistas de
+sensores y estados.
 
 ---
 
@@ -79,8 +77,8 @@ cliente (criterios de Integración lógica y Pruebas del cliente).
   - `frontend/tests/api.test.js`: 2 de integración del cliente HTTP (respuesta 200
     bien mapeada y 401 bien manejado que dispara `onNoAutenticado`).
 
-**Evidencia:** rama `cliente-core` · PR #1 (`f7521f8`) · commits de `config.js`,
-`api.js`, `auth.js` y las pruebas del cliente.
+**Evidencia:** rama `cliente-core` · commit `f7521f8` · `config.js`, `api.js`,
+`auth.js` y las pruebas del cliente.
 
 ---
 
@@ -102,8 +100,8 @@ del backend, parte unitaria y de dobles).
   recurso de dominio, y que un inicio de sesión con contraseña incorrecta devuelve
   401 sin emitir token.
 
-**Evidencia:** rama `pruebas-backend` · PR #2 (`9f18d9b`) · commits de
-`tests/unit/` y `tests/doubles/`.
+**Evidencia:** rama `pruebas-backend` · commit `9f18d9b` · `tests/unit/` y
+`tests/doubles/`.
 
 ---
 
@@ -126,18 +124,18 @@ Aseguró las pruebas de integración de la API, la cobertura y la trazabilidad
   del P1 (HU-01, HU-02 y una de permisos) conectadas con su criterio
   Given-When-Then y la prueba que lo verifica.
 
-**Evidencia:** rama `cobertura-trazabilidad` · PR #__ · pruebas de integración,
-reporte de cobertura y documento de trazabilidad.
+**Evidencia:** rama `cobertura-trazabilidad` · pruebas de integración, reporte de
+cobertura y documento de trazabilidad.
 
 ---
 
 ## 6. Integrante 5 — Jorge Andrés Hernández García
 
-**Área: Depuración, mejoras, repositorio y video · Rama `depuracion-docs`**
+**Área: Depuración, mejoras y repositorio · Rama `depuracion-docs`**
 
 Hizo la validación con breakpoints, las mejoras desde el P1, la documentación del
-repositorio y la coordinación de la entrega (criterios de Breakpoints, Mejoras/repo
-y Video).
+repositorio y la coordinación de la entrega (criterios de Breakpoints y
+Mejoras/repo).
 
 - **Validación con breakpoints** (`docs/breakpoints.md`): recorrido de 3 flujos
   (inicio de sesión, crear recurso y acceso rechazado) con 10 breakpoints
@@ -151,10 +149,9 @@ y Video).
   variables de entorno con ejemplos, **un comando para todas las pruebas** y otro
   para la **cobertura**.
 - **Coordinación de la entrega** (`docs/entrega-p2.md`): tabla de aportes
-  individuales, pasos para la etiqueta `v0.2.0` y guion del video (con al menos
-  dos integrantes explicando).
+  individuales y pasos para la etiqueta `v0.2.0`.
 
-**Evidencia:** rama `depuracion-docs` · PR #__ · commits de `docs/breakpoints.md`,
+**Evidencia:** rama `depuracion-docs` · commits de `docs/breakpoints.md`,
 `docs/mejoras-p1.md`, `docs/cobertura/`, `docs/entrega-p2.md` y `README.md`.
 
 ---
@@ -163,11 +160,11 @@ y Video).
 
 | Integrante | Qué hizo | Evidencia (rama / PR / commits) |
 | --- | --- | --- |
-| Juan Diego Mendoza Torres | Vistas del cliente (login, principal) y estados de interfaz | `cliente-vistas` / PR #__ |
-| Sergio Tovar Vásquez | Cliente HTTP, autenticación y pruebas del cliente | `cliente-core` / PR #1 (`f7521f8`) |
-| Oscar Daniel Aguas Quiroz | Pruebas unitarias del dominio y con dobles del backend | `pruebas-backend` / PR #2 (`9f18d9b`) |
-| Nicolás Arturo Jaramillo Garrido | Pruebas de integración de la API, cobertura y trazabilidad | `cobertura-trazabilidad` / PR #__ |
-| Jorge Andrés Hernández García | Breakpoints, mejoras desde el P1, README y coordinación/video | `depuracion-docs` / PR #__ |
+| Juan Diego Mendoza Torres | Vistas del cliente (login, principal) y estados de interfaz | rama `cliente-vistas` |
+| Sergio Tovar Vásquez | Cliente HTTP, autenticación y pruebas del cliente | rama `cliente-core` (`f7521f8`) |
+| Oscar Daniel Aguas Quiroz | Pruebas unitarias del dominio y con dobles del backend | rama `pruebas-backend` (`9f18d9b`) |
+| Nicolás Arturo Jaramillo Garrido | Pruebas de integración de la API, cobertura y trazabilidad | rama `cobertura-trazabilidad` |
+| Jorge Andrés Hernández García | Breakpoints, mejoras desde el P1, README y coordinación | rama `depuracion-docs` |
 
 ---
 
