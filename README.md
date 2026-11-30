@@ -1,6 +1,8 @@
-# AgroDecide · Prototipo 1
+# AgroDecide · Prototipo 2
 
-AgroDecide es un proyecto académico de Ingeniería de Software II en la Universidad Nacional de Colombia, sede Bogotá. La API prototipo administra sensores y mediciones de humedad del suelo, con autenticación JWT y autorización por roles. El [informe académico](docs/ENTREGA_PROTOTIPO_1.md) documenta el diseño para previsiones de humedad y precios, consultas agrícolas y un asistente local.
+AgroDecide es un proyecto académico de Ingeniería de Software II en la Universidad Nacional de Colombia, sede Bogotá. La API prototipo administra sensores y mediciones de humedad del suelo, con autenticación JWT y autorización por roles, y un cliente web que consume la API. El [informe académico](docs/ENTREGA_PROTOTIPO_1.md) documenta el diseño para previsiones de humedad y precios, consultas agrícolas y un asistente local.
+
+Entregables del Prototipo 2: [depuración con breakpoints](docs/breakpoints.md), [mejoras desde el P1](docs/mejoras-p1.md), [reporte de cobertura](docs/cobertura/README.md), [coordinación de entrega](docs/entrega-p2.md) y tabla de trazabilidad (`docs/trazabilidad.md`, a cargo del Integrante 4).
 
 [Repositorio de entrega](https://github.com/JuanDiegoMT/Ingesof2)
 
@@ -15,8 +17,9 @@ AgroDecide es un proyecto académico de Ingeniería de Software II en la Univers
 
 - Python 3.11 o posterior y servidor WSGI de la biblioteca estándar.
 - SQLite embebido, con una base local y restricciones relacionales.
-- Argon2id mediante la biblioteca compartida del sistema `libargon2`.
+- Argon2id mediante la biblioteca del sistema `libargon2` o, como respaldo, el paquete `argon2-cffi`.
 - JWT HS256, OpenAPI 3.0.3 y colección Postman 2.1.
+- Cliente web en HTML/CSS/JavaScript (sin framework), con pruebas en Node.js.
 
 ## Ejecutar el backend en local
 
@@ -56,13 +59,54 @@ El comando `crear-admin` solicita dos veces la contraseña y requiere entre 12 y
 - [Wireframes adaptables](docs/wireframes.html). Abra el archivo en el navegador para consultar los diseños web y móvil identificados en cada pantalla. El enlace público de solo lectura está pendiente.
 - GitHub Projects · Enlace pendiente de creación o confirmación por el equipo.
 
-Ejecute la integración del controlador WSGI, los casos de uso y SQLite con una base temporal.
+[Resultados y pasos de verificación](docs/EVIDENCIA_API.md).
+
+## Ejecutar el cliente web en local
+
+El cliente vive en `frontend/`. La URL del backend se lee de `frontend/js/config.js`
+(variable `BACKEND_URL`, por defecto `http://127.0.0.1:8000`); para cambiarla sin
+tocar el código, defina `window.AGRO_BACKEND_URL` antes de cargar los scripts.
+
+Con el backend ya corriendo, sirva los archivos estáticos desde otra terminal y
+abra el navegador en el origen autorizado por `AGRODECIDE_CORS_ORIGINS`.
 
 ```bash
-python3 -m unittest discover -s tests -v
+cd frontend
+python3 -m http.server 8080   # en Windows: py -m http.server 8080
+# abra http://127.0.0.1:8080/index.html
 ```
 
-[Resultados y pasos de verificación](docs/EVIDENCIA_API.md).
+El origen `http://127.0.0.1:8080` debe coincidir con `AGRODECIDE_CORS_ORIGINS`
+del backend. El token JWT se guarda en memoria del navegador, nunca en disco ni
+en el repositorio.
+
+## Pruebas
+
+Un solo comando ejecuta **todas** las pruebas del backend (unitarias de dominio,
+dobles de casos de uso e integración WSGI con SQLite temporal):
+
+```bash
+python3 -m unittest discover -s tests -v   # en Windows: py -m unittest discover -s tests -v
+```
+
+Las pruebas del cliente (Node.js, sin red, con dobles de `fetch`):
+
+```bash
+node --test frontend/tests/
+```
+
+## Cobertura
+
+Un comando genera la medición, el resumen en consola y el reporte HTML:
+
+```bash
+python3 -m coverage run --source=agrodecide -m unittest discover -s tests && python3 -m coverage report -m && python3 -m coverage html -d docs/cobertura/html
+```
+
+En Windows reemplace `python3` por `py`. El reporte queda en
+`docs/cobertura/html/index.html`. Dominio y aplicación superan el 70 % exigido
+(96 % y 98 %; 83 % total). Detalles y análisis en
+[docs/cobertura/README.md](docs/cobertura/README.md).
 
 ## Nota de compatibilidad: Argon2id sin libargon2 del sistema
 

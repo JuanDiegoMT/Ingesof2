@@ -14,3 +14,6 @@ __pycache__/
 build/
 dist/
 node_modules/
+.coverage
+.coverage.*
+htmlcov/
