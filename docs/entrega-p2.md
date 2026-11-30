@@ -9,11 +9,14 @@ PRs de GitHub. Reemplacen los nombres y los números de PR por los reales.
 
 | Integrante | Qué hizo | Evidencia (rama / PR / commits) |
 |---|---|---|
-| 1 | Vistas del cliente y estados de interfaz (`index.html`, `app.html`, `css`, `sensores.js`, `estados.js`) | rama `cliente-vistas` / PR #__ |
-| 2 | Cliente HTTP, autenticación y pruebas del cliente (`config.js`, `api.js`, `auth.js`, `tests/`) | rama `cliente-core` / parte de PR #1 (`f7521f8`) |
-| 3 | Pruebas unitarias del dominio y dobles de casos de uso (`tests/unit`, `tests/doubles`) | rama `pruebas-backend` / PR #2 (`9f18d9b`) |
-| 4 | Pruebas de integración de la API, cobertura y trazabilidad | rama `cobertura-trazabilidad` / PR #__ |
-| 5 | Breakpoints, mejoras desde el P1, README y coordinación de entrega | rama `depuracion-docs` / PR #__ |
+| Juan Diego Mendoza Torres | Vistas del cliente y estados de interfaz (`index.html`, `app.html`, `css`, `sensores.js`, `estados.js`) | rama `cliente-vistas` / PR #__ |
+| Sergio Tovar Vásquez | Cliente HTTP, autenticación y pruebas del cliente (`config.js`, `api.js`, `auth.js`, `tests/`) | rama `cliente-core` / parte de PR #1 (`f7521f8`) |
+| Oscar Daniel Aguas Quiroz | Pruebas unitarias del dominio y dobles de casos de uso (`tests/unit`, `tests/doubles`) | rama `pruebas-backend` / PR #2 (`9f18d9b`) |
+| Nicolás Arturo Jaramillo Garrido | Pruebas de integración de la API, cobertura y trazabilidad | rama `cobertura-trazabilidad` / PR #__ |
+| Jorge Andrés Hernández García | Breakpoints, mejoras desde el P1, README y coordinación de entrega | rama `depuracion-docs` / PR #__ |
+
+> El detalle completo de lo que hizo cada integrante está en
+> [docs/informe-aportes-p2.md](informe-aportes-p2.md).
 
 ## Etiqueta de versión
 
