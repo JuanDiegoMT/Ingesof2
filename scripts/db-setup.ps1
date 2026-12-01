@@ -15,5 +15,5 @@ python -m alembic upgrade head
 Write-Host "3) Sembrando 5 granjeros de desarrollo..."
 python -m database.seeds.seed_dev_farmers
 
-Write-Host "4) Prueba de integracion..."
-python -m unittest tests.database.test_seed_farmers -v
+Write-Host "4) Pruebas de integracion (seed + API sobre PostgreSQL)..."
+python -m unittest discover -s tests/integracion -v

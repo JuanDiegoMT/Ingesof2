@@ -14,6 +14,7 @@ import os
 import sys
 import unittest
 
+import psycopg
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -27,7 +28,10 @@ USERNAMES = [f[0] for f in seed.FARMERS]
 class PruebasSeedGranjeros(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.conn = db.connect()
+        try:
+            cls.conn = db.connect()
+        except psycopg.OperationalError as error:
+            raise unittest.SkipTest(f"PostgreSQL no disponible: {error}")
         # Idempotencia: aplicar el seed dos veces
         seed.seed(cls.conn)
         seed.seed(cls.conn)
