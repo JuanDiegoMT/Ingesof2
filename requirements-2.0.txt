@@ -1,0 +1,6 @@
+# Dependencias de AgroDecide 2.0 (backend PostgreSQL).
+# Instalar con:  pip install -r requirements-2.0.txt
+psycopg[binary]>=3.2
+argon2-cffi>=23.1
+alembic>=1.13
+SQLAlchemy>=2.0
