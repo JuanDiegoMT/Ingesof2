@@ -4,19 +4,15 @@
 Ingeniería de Software II (2016702) · Ingeniería de Sistemas y Computación ·
 Universidad Nacional de Colombia, Sede Bogotá · 2026-II
 
-| Integrante | Documento | Rol en el equipo (Prototipo 2) |
-| --- | --- | --- |
-| Integrante 1: Juan Diego Mendoza Torres | por completar | Cliente — vistas y estados de interfaz |
-| Integrante 2: Sergio Tovar Vásquez | por completar | Cliente — núcleo HTTP, autenticación y pruebas del cliente |
-| Integrante 3: Oscar Daniel Aguas Quiroz | por completar | Backend — pruebas unitarias y con dobles |
-| Integrante 4: Nicolás Arturo Jaramillo Garrido | por completar | Integración, cobertura y trazabilidad |
-| Integrante 5: Jorge Andrés Hernández García | por completar | Depuración, mejoras y repositorio |
+| Integrante | Rol en el equipo (Prototipo 2) |
+| --- | --- |
+| Integrante 1: Juan Diego Mendoza Torres | Cliente — vistas y estados de interfaz |
+| Integrante 2: Sergio Tovar Vásquez  | Cliente — núcleo HTTP, autenticación y pruebas del cliente |
+| Integrante 3: Oscar Daniel Aguas Quiroz | Backend — pruebas unitarias y con dobles |
+| Integrante 4: Nicolás Arturo Jaramillo Garrido | Integración, cobertura y trazabilidad |
+| Integrante 5: Jorge Andrés Hernández García | Depuración, mejoras y repositorio |
 
-Grupo: *por completar* · Repositorio: <https://github.com/JuanDiegoMT/Ingesof2>
-(etiqueta `v0.2.0`)
 
-> Esta tabla debe coincidir con el historial real de commits y pull requests del
-> repositorio, como exige la rúbrica del Prototipo 2 (secciones 8 y 9 de la guía).
 
 ---
 
@@ -29,8 +25,6 @@ mediciones de humedad del suelo, con autenticación JWT y autorización por role
 (agricultor y administrador); el cliente web en HTML/CSS/JavaScript inicia sesión,
 guarda el token en memoria y recorre el flujo principal contra el backend.
 
-El trabajo se repartió en cinco frentes, uno por integrante, cada uno en su propia
-rama y con un Pull Request revisado por otro compañero antes de fusionar a `main`.
 
 ---
 
@@ -152,7 +146,7 @@ Mejoras/repo).
   individuales y pasos para la etiqueta `v0.2.0`.
 
 **Evidencia:** rama `depuracion-docs` · commits de `docs/breakpoints.md`,
-`docs/mejoras-p1.md`, `docs/cobertura/`, `docs/entrega-p2.md` y `README.md`.
+`docs/mejoras-p1.md` y `docs/cobertura/`.
 
 ---
 
