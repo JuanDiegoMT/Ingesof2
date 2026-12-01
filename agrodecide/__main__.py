@@ -24,7 +24,13 @@ def crear_app():
         if (partes.scheme not in {"http", "https"} or not partes.hostname
                 or partes.username or partes.path or partes.query or partes.fragment):
             raise ValueError("AGRODECIDE_CORS_ORIGINS requiere orígenes HTTP(S) exactos.")
-    repositorio = RepositorioSQLite(ruta)
+    backend_db = os.environ.get("AGRODECIDE_DB_BACKEND", "sqlite").lower()
+    if backend_db == "postgres":
+        from backend.db import dsn
+        from backend.repositorio_pg import RepositorioPostgres
+        repositorio = RepositorioPostgres(dsn())
+    else:
+        repositorio = RepositorioSQLite(ruta)
     identidad = Identidad(repositorio, crear_hash_argon2(), tokens)
     return ControladorHTTP(identidad, Monitoreo(repositorio), origenes)
 

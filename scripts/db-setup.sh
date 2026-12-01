@@ -16,5 +16,5 @@ python -m alembic upgrade head
 echo "3) Sembrando 5 granjeros de desarrollo..."
 python -m database.seeds.seed_dev_farmers
 
-echo "4) Prueba de integración..."
-python -m unittest tests.database.test_seed_farmers -v
+echo "4) Pruebas de integración (seed + API sobre PostgreSQL)..."
+python -m unittest discover -s tests/integracion -v
