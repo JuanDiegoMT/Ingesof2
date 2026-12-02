@@ -41,9 +41,9 @@ class PruebasAPIPostgres(unittest.TestCase):
             or os.environ.get("AGRODECIDE_MIGRATION_DB_URL")
         )
         if not cleanup_dsn:
-            self.skipTest(
+            raise RuntimeError(
                 "Defina AGRODECIDE_TEST_CLEANUP_DSN con el rol agro_migrator "
-                "para limpiar el esquema prototipo."
+                "para limpiar el esquema prototipo; no se omiten estas pruebas."
             )
         cleanup_dsn = cleanup_dsn.replace(
             "postgresql+psycopg://", "postgresql://", 1
