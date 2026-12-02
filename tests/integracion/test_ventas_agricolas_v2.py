@@ -116,13 +116,20 @@ class PruebasVentasAgricolasV2(unittest.TestCase):
     def test_rechaza_cliente_de_otra_finca(self):
         token=self.token(self.email)
         with db.connect() as conn,conn.cursor() as cur:
-            cur.execute("SELECT customer_id FROM fin.customers WHERE farm_id=%s LIMIT 1",(self.other[1],))
-            row=cur.fetchone()
-        if not row:self.skipTest("farmer02 no tiene cliente de prueba.")
-        status,result=self.request("POST",f"/api/v2/farms/{self.farm_id}/sales",token,{
-            "customer_id":row[0],"currency_id":self.cop_id,"sale_date":"2026-12-01",
-            "items":[{"harvest_id":self.harvest_id,"quantity_kg":1,"unit_price":1000}]})
-        self.assertEqual(status,404,result)
+            cur.execute(
+                "INSERT INTO fin.customers(farm_id,customer_name,contact_information) "
+                "VALUES(%s,%s,%s) RETURNING customer_id",
+                (self.other[1],"Cliente temporal prueba ventas","test-fixture"),
+            )
+            customer_id=cur.fetchone()[0]
+        try:
+            status,result=self.request("POST",f"/api/v2/farms/{self.farm_id}/sales",token,{
+                "customer_id":customer_id,"currency_id":self.cop_id,"sale_date":"2026-12-01",
+                "items":[{"harvest_id":self.harvest_id,"quantity_kg":1,"unit_price":1000}]})
+            self.assertEqual(status,404,result)
+        finally:
+            with db.connect() as conn,conn.cursor() as cur:
+                cur.execute("DELETE FROM fin.customers WHERE customer_id=%s",(customer_id,))
 
 
 if __name__=="__main__":unittest.main()
