@@ -101,6 +101,7 @@ TO agro;
 -- Remove schema/database creation privileges from the runtime account.
 REVOKE CREATE ON DATABASE agrodecide FROM agro;
 REVOKE CREATE ON SCHEMA public FROM agro;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE CREATE ON SCHEMA
     iam, farm, crop, monitor, env, iot, calib, ops, fin, inv, ai, sync, dq, prototipo
 FROM agro;
