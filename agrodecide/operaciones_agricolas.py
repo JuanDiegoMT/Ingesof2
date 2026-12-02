@@ -395,10 +395,14 @@ class OperacionesAgricolas:
             """, (farm_id,category_id,currency_id,tx_date,amount,description,reference,user_id))
             transaction_id = cur.fetchone()[0]
             if cycle_id is not None:
-                cur.execute("""
-                    INSERT INTO fin.transaction_allocations(transaction_id,crop_cycle_id,allocated_amount)
-                    VALUES(%s,%s,%s)
-                """, (transaction_id,cycle_id,allocation))
+                try:
+                    cur.execute("""
+                        INSERT INTO fin.transaction_allocations(transaction_id,crop_cycle_id,allocated_amount)
+                        VALUES(%s,%s,%s)
+                    """, (transaction_id,cycle_id,allocation))
+                except errors.CheckViolation:
+                    _error(409, "asignaciones_exceden_monto",
+                           "La suma de asignaciones superaría el monto de la transacción.")
         return self.obtener_transaccion(user_id, transaction_id)
 
     def obtener_transaccion(self, user_id, transaction_id):
