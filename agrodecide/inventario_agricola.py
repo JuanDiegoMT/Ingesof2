@@ -58,6 +58,33 @@ class InventarioAgricola:
                   "category_name","unit_id","unit_name","unit_symbol")
             return [dict(zip(keys,row)) for row in cur.fetchall()]
 
+    def crear_producto(self,data):
+        _required_object(data,("product_name",),("description","product_category_id","unit_id"))
+        name=data["product_name"]
+        if not isinstance(name,str) or not name.strip() or len(name.strip())>180:
+            _fail(400,"entrada_invalida","product_name debe tener entre 1 y 180 caracteres.")
+        description=data.get("description")
+        if description is not None and (not isinstance(description,str) or len(description)>2000):
+            _fail(400,"entrada_invalida","description no puede superar 2000 caracteres.")
+        category_id=data.get("product_category_id")
+        unit_id=data.get("unit_id")
+        if category_id is not None: category_id=_positive_id(category_id,"product_category_id")
+        if unit_id is not None: unit_id=_positive_id(unit_id,"unit_id")
+        with psycopg.connect(self.database_dsn) as conn,conn.cursor() as cur:
+            if category_id is not None:
+                cur.execute("SELECT 1 FROM inv.product_categories WHERE product_category_id=%s",(category_id,))
+                if cur.fetchone() is None: _fail(400,"categoria_invalida","La categoría indicada no existe.")
+            if unit_id is not None:
+                cur.execute("SELECT 1 FROM monitor.units WHERE unit_id=%s",(unit_id,))
+                if cur.fetchone() is None: _fail(400,"unidad_invalida","La unidad indicada no existe.")
+            cur.execute("""
+                INSERT INTO inv.products(product_category_id,unit_id,product_name,description)
+                VALUES(%s,%s,%s,%s) RETURNING product_id
+            """,(category_id,unit_id,name.strip(),description))
+            product_id=cur.fetchone()[0]
+        return {"product_id":product_id,"product_name":name.strip(),
+                "description":description,"product_category_id":category_id,"unit_id":unit_id}
+
     def categorias(self):
         with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
             cur.execute("SELECT product_category_id,category_name FROM inv.product_categories ORDER BY category_name")
