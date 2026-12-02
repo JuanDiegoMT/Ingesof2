@@ -169,7 +169,6 @@ Ejemplo:
 {
   "currency_id": 1,
   "sale_date": "2026-12-01",
-  "status": "registered",
   "items": [
     {"harvest_id": 10, "quantity_kg": 25, "unit_price": 4500}
   ]
@@ -178,7 +177,7 @@ Ejemplo:
 
 El cliente es opcional y, si se indica, debe pertenecer a la misma finca. Cada ítem referencia una cosecha de esa finca. La cantidad vendida no puede superar el peso neto cosechado (peso bruto menos rechazo), descontando las ventas existentes no canceladas. Las filas de cosecha se bloquean con `FOR UPDATE` durante la validación e inserción para serializar ventas concurrentes sobre la misma cosecha.
 
-Estados permitidos: `registered`, `partially_paid`, `paid` y `cancelled`. Cancelar una venta libera la cantidad de cosecha para una venta posterior y las ventas canceladas no se incluyen en la vista de rentabilidad. El total se calcula como la suma de `quantity_kg * unit_price`; no se almacena como dato redundante. No existe todavía un libro de pagos ni registro de abonos: el estado es únicamente un campo de seguimiento comercial.
+El estado inicial es `registered`; el cliente no puede establecer manualmente `partially_paid` ni `paid`. Esos estados se calculan a partir del libro de pagos. El total se calcula como la suma de `quantity_kg * unit_price`; no se almacena como dato redundante. Las ventas canceladas no se incluyen en la vista de rentabilidad.
 
 ## Economía de producción y rentabilidad
 
