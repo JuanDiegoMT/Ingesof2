@@ -33,7 +33,7 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
         cls.app = ControladorAgricolaHTTP(identity, cls.database_dsn)
         with db.connect() as conn, conn.cursor() as cur:
             cur.execute("""
-                SELECT u.username,u.email,f.farm_id,p.plot_id,cv.variety_id
+                SELECT DISTINCT ON (u.username) u.username,u.email,f.farm_id,p.plot_id,cv.variety_id
                 FROM iam.users u
                 JOIN farm.farm_members fm ON fm.user_id=u.user_id
                 JOIN farm.farms f ON f.farm_id=fm.farm_id
@@ -41,7 +41,7 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
                 JOIN crop.crop_cycles cc ON cc.plot_id=p.plot_id
                 JOIN crop.crop_varieties cv ON cv.variety_id=cc.variety_id
                 WHERE u.username IN ('farmer01','farmer02')
-                ORDER BY u.username,p.plot_id LIMIT 2
+                ORDER BY u.username,p.plot_id,cc.crop_cycle_id
             """)
             cls.farmers = cur.fetchall()
             cur.execute("SELECT category_id FROM fin.financial_categories WHERE category_type='expense' ORDER BY category_id LIMIT 1")
