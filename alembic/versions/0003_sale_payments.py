@@ -28,7 +28,7 @@ def upgrade() -> None:
         );
         CREATE INDEX ix_sale_payments_sale_date
             ON fin.sale_payments(sale_id, payment_date, payment_id);
-        GRANT SELECT, INSERT ON fin.sale_payments TO agro;
+        GRANT SELECT, INSERT, DELETE ON fin.sale_payments TO agro;
         GRANT USAGE, SELECT, UPDATE ON SEQUENCE fin.sale_payments_payment_id_seq TO agro;
     """)
 
