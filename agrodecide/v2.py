@@ -24,6 +24,7 @@ from .operaciones_agricolas import OperacionesAgricolas
 from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
 from .mercado_csv import MercadoCSV
+from .iot_crud import handle as handle_iot
 
 
 FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|customers|financial-summary|crop-profitability))?$")
@@ -272,6 +273,11 @@ class ControladorAgricolaHTTP:
             user = None
             if path.startswith("/api/v2/") and not (path == "/api/v2/auth/login" and method == "POST"):
                 user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+
+            if user is not None:
+                iot_result = handle_iot(self, user, env, method, path)
+                if iot_result is not None:
+                    return self._response(start_response, *iot_result)
 
             if path == "/api/v2/market/products" and method == "GET":
                 return self._response(start_response, 200, {"items": self.mercado.productos()})

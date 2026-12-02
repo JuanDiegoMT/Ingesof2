@@ -1,19 +1,29 @@
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Credentials
 .env
 .env.*
 !.env.example
-*.sqlite3
-*.sqlite3-*
-*.db
-*.db-*
 *.pem
 *.key
-__pycache__/
-*.py[cod]
-.venv/
-.pytest_cache/
-build/
-dist/
+
+# Database backups
+*.backup
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+
+# Temporary installer backups
+*_backup_*/
+*_backup/
+
+# Dependencies
 node_modules/
-.coverage
-.coverage.*
-htmlcov/
+
+# Exported source code
+agro_signup_source.txt

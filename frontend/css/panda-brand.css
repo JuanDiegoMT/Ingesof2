@@ -1,0 +1,7 @@
+.sidebar > .brand { display:flex; align-items:center; gap:9px; text-decoration:none; white-space:nowrap; }
+.sidebar > .brand .agro-panda-logo { display:block; width:40px; height:40px; flex:0 0 40px; object-fit:contain; border-radius:50%; }
+.sidebar > .brand .agro-brand-name { font:inherit; color:inherit; letter-spacing:inherit; }
+@media(max-width:850px) {
+ .sidebar > .brand .agro-panda-logo { width:32px; height:32px; flex-basis:32px; }
+ .sidebar > .brand { gap:6px; }
+}

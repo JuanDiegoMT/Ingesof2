@@ -1,59 +1,16 @@
-<!DOCTYPE html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgroDecide · Cliente</title>
-    <link rel="stylesheet" href="css/styles.css" />
-  </head>
-  <body>
-    <header><h1>AgroDecide</h1></header>
-
-    <!-- Vista de inicio de sesión -->
-    <main id="vista-login" class="tarjeta">
-      <h2>Iniciar sesión</h2>
-      <form id="form-login">
-        <label>Correo
-          <input id="correo" type="email" autocomplete="username" required />
-        </label>
-        <label>Contraseña
-          <input id="contrasena" type="password" autocomplete="current-password" required />
-        </label>
-        <div class="acciones">
-          <button type="submit">Entrar</button>
-          <button type="button" id="btn-registrar" class="secundario">Crear cuenta</button>
-        </div>
-      </form>
-      <p id="login-msg" class="msg"></p>
-    </main>
-
-    <!-- Vista principal (flujo del MVP) -->
-    <main id="vista-app" class="tarjeta" hidden>
-      <div class="barra">
-        <h2>Sensores</h2>
-        <button id="btn-salir" class="secundario">Cerrar sesión</button>
-      </div>
-
-      <p id="aviso-permiso" class="msg error"></p>
-
-      <section id="lista-sensores" aria-live="polite"></section>
-
-      <h3>Crear sensor</h3>
-      <form id="form-crear" class="fila">
-        <input id="c-nombre" placeholder="Nombre" required />
-        <input id="c-ubicacion" placeholder="Ubicación" required />
-        <input id="c-profundidad" type="number" step="0.1" min="0.1" max="1000" placeholder="Prof. (cm)" required />
-        <button type="submit">Agregar</button>
-      </form>
-    </main>
-
-    <!-- Carga en orden de dependencias -->
-    <script src="js/config.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/repositorio.js"></script>
-    <script src="js/sensores.js"></script>
-    <script src="js/estados.js"></script>
-    <script src="js/app.js"></script>
-  </body>
-</html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#244a37"><title>Agrodecide · Tu campo, con claridad</title><link rel="stylesheet" href="css/styles.css"><link rel="icon" type="image/x-icon" href="favicon.ico?v=2"><link rel="stylesheet" href="css/dark-mode.css?v=2"><script src="js/theme.js?v=2"></script><link rel="stylesheet" href="css/panda-brand.css?v=1"><link rel="stylesheet" href="css/compact-nav.css?v=1"><script defer src="js/compact-nav.js?v=1"></script></head><body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<aside class="sidebar"><a class="brand" href="#inicio"><img class="agro-panda-logo" src="assets/panda-logo.png" alt="" width="40" height="40"><span class="agro-brand-name">Agrodecide</span></a><p class="eyebrow">TU ESPACIO DE CULTIVO</p><nav aria-label="Navegación principal"><a href="#inicio" class="active" data-page="inicio"><span>⌂</span> Inicio</a><a href="#fincas" data-page="fincas"><span>♧</span> Mis fincas</a><a href="#sensores" data-page="sensores"><span>◎</span> Sensores</a><a href="#mercado" data-page="mercado"><span>↗</span> Mercado</a><a href="#asistente" data-page="asistente"><span>✧</span> Asistente</a></nav><div class="sidebar-bottom"><div class="mini-plant"><svg viewBox="0 0 360 260" aria-hidden="true"><ellipse cx="180" cy="242" rx="115" ry="10" fill="#bcd1aa" opacity=".3"/><g class="plant"><path d="M180 238 Q160 140 190 49" fill="none" stroke="#699044" stroke-width="6"/><path d="M177 184 Q87 187 88 118 Q163 110 177 184" fill="#6f994f"/><path d="M177 143 Q250 147 263 78 Q195 70 177 143" fill="#92b56d"/><path d="M183 106 Q123 100 130 47 Q191 52 183 106" fill="#b5ca8a"/><path d="M189 68 Q232 54 220 15 Q183 26 189 68" fill="#547d38"/><path d="M177 184 L109 139 M177 143 L244 96 M183 106 L143 61" stroke="#ecedd5" fill="none" opacity=".5" stroke-width="2"/></g><path d="M143 212 L218 212 L206 251 L155 251Z" fill="#dab390"/><path d="M138 210H223V220H138Z" fill="#e7c9a9"/></svg></div><p>Buenas decisiones.<br><strong>Mejores cosechas.</strong></p><button class="quiet" id="open-login">Iniciar sesión ↗</button></div></aside>
+<div class="workspace"><header class="topbar"><span class="breadcrumb">Mi espacio <span>/</span> <strong id="page-label">Inicio</strong></span><div class="header-right"><button class="quiet" id="motion-toggle" aria-pressed="false">Pausar movimiento</button><span class="status-dot"></span><span id="session-label">Vista de ejemplo</span><button class="avatar" id="account-button" aria-label="Abrir inicio de sesión">A</button></div></header>
+<main id="contenido"><section id="inicio" class="page"><div class="page-heading"><div><p class="eyebrow">CULTIVAR TAMBIÉN ES ENTENDER</p><h1>Un buen día empieza<br>con tu campo.</h1></div><span class="date" id="today"></span></div>
+<div class="hero"><div class="hero-copy"><span class="pill">❧ CRECE CON INFORMACIÓN</span><h2>Cuidar lo que crece.<br>Decidir con confianza.</h2><p>Tu tierra, tus sensores y tus preguntas.<br>Todo en un mismo lugar.</p><a class="button cream" href="#sensores">Explorar mis sensores <span>↗</span></a></div><div class="hero-art"><svg viewBox="0 0 360 260" aria-hidden="true"><ellipse cx="180" cy="242" rx="115" ry="10" fill="#bcd1aa" opacity=".3"/><g class="plant"><path d="M180 238 Q160 140 190 49" fill="none" stroke="#699044" stroke-width="6"/><path d="M177 184 Q87 187 88 118 Q163 110 177 184" fill="#6f994f"/><path d="M177 143 Q250 147 263 78 Q195 70 177 143" fill="#92b56d"/><path d="M183 106 Q123 100 130 47 Q191 52 183 106" fill="#b5ca8a"/><path d="M189 68 Q232 54 220 15 Q183 26 189 68" fill="#547d38"/><path d="M177 184 L109 139 M177 143 L244 96 M183 106 L143 61" stroke="#ecedd5" fill="none" opacity=".5" stroke-width="2"/></g><path d="M143 212 L218 212 L206 251 L155 251Z" fill="#dab390"/><path d="M138 210H223V220H138Z" fill="#e7c9a9"/></svg><span class="art-caption">Pequeños datos. Grandes raíces.</span></div></div>
+<div class="section-heading"><h2>Una mirada a tu cultivo</h2><span class="example">Datos ilustrativos · no son lecturas reales</span></div>
+<div class="metrics"><article><span class="metric-icon">◉</span><p>Humedad del suelo</p><strong>30,5 <small>%</small></strong><span class="metric-foot">Ejemplo de lectura volumétrica</span><div class="meter"><i style="width:61%"></i></div></article><article><span class="metric-icon">☀</span><p>Temperatura</p><strong>18,6 <small>°C</small></strong><span class="metric-foot">Ejemplo de estación ambiental</span><div class="meter amber"><i style="width:45%"></i></div></article><article><span class="metric-icon">♧</span><p>Tu próxima decisión</p><strong class="metric-text">Conoce tu suelo</strong><span class="metric-foot">Conecta un sensor para empezar</span><a class="text-link" href="#sensores">Ver sensores →</a></article></div>
+<div class="lower-grid"><article class="panel"><div class="section-heading"><div><p class="eyebrow">EL PULSO DE TU TIERRA</p><h2>Humedad a lo largo del día</h2></div><span class="pill light">Ejemplo</span></div><div class="chart" role="img" aria-label="Gráfica ilustrativa de humedad, sin datos de sensores reales"><div class="chart-labels"><span>40%</span><span>30%</span><span>20%</span></div><svg viewBox="0 0 600 170" preserveAspectRatio="none"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9bbd87" stop-opacity=".4"/><stop offset="1" stop-color="#9bbd87" stop-opacity="0"/></linearGradient></defs><path d="M0 125 C40 125 50 95 100 100 S170 130 220 90 S290 65 340 80 S410 45 460 55 S540 70 600 30 V170H0Z" fill="url(#area)"/><path d="M0 125 C40 125 50 95 100 100 S170 130 220 90 S290 65 340 80 S410 45 460 55 S540 70 600 30" stroke="#57845b" stroke-width="3" fill="none"/></svg></div><div class="chart-times"><span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div><p class="muted small">La información real aparecerá al integrar las mediciones de tu finca.</p></article><article class="assistant-teaser panel"><span class="spark">✧</span><p class="eyebrow">UN ESPACIO PARA TUS PREGUNTAS</p><h2>Tu campo tiene mucho<br>que contarte.</h2><p>Prepara tus consultas de riego, cultivos y mercado en el asistente.</p><a class="text-link" href="#asistente">Abrir asistente →</a></article></div></section>
+<section id="fincas" class="page" hidden><p class="eyebrow">RAÍCES Y TERRITORIO</p><h1>Mis fincas</h1><article class="panel empty"><div class="empty-plant"><svg viewBox="0 0 360 260" aria-hidden="true"><ellipse cx="180" cy="242" rx="115" ry="10" fill="#bcd1aa" opacity=".3"/><g class="plant"><path d="M180 238 Q160 140 190 49" fill="none" stroke="#699044" stroke-width="6"/><path d="M177 184 Q87 187 88 118 Q163 110 177 184" fill="#6f994f"/><path d="M177 143 Q250 147 263 78 Q195 70 177 143" fill="#92b56d"/><path d="M183 106 Q123 100 130 47 Q191 52 183 106" fill="#b5ca8a"/><path d="M189 68 Q232 54 220 15 Q183 26 189 68" fill="#547d38"/><path d="M177 184 L109 139 M177 143 L244 96 M183 106 L143 61" stroke="#ecedd5" fill="none" opacity=".5" stroke-width="2"/></g><path d="M143 212 L218 212 L206 251 L155 251Z" fill="#dab390"/><path d="M138 210H223V220H138Z" fill="#e7c9a9"/></svg></div><h2>Tu historia empieza en la tierra.</h2><p>El registro de fincas todavía no está conectado a esta interfaz.<br>Puedes comenzar registrando sensores y su ubicación.</p><a class="button" href="#sensores">Ir a sensores →</a></article></section>
+<section id="sensores" class="page" hidden><p class="eyebrow">ESCUCHA TU TIERRA</p><div class="section-heading"><h1>Sensores</h1><button class="secondary" id="sensor-login">Conectar mi cuenta ↗</button></div><p class="muted">Administra tus dispositivos y consulta su ubicación y profundidad.</p><section id="vista-app" hidden><div class="section-heading"><h2>Mis dispositivos</h2><button class="quiet" id="btn-salir">Cerrar sesión</button></div><p id="aviso-permiso" class="msg error" role="status"></p><div id="lista-sensores" class="panel table-wrap" aria-live="polite"></div><article class="panel add-sensor"><h2>Agregar un sensor</h2><form id="form-crear"><label>Nombre<input id="c-nombre" required maxlength="100" placeholder="Sonda del invernadero"></label><label>Ubicación<input id="c-ubicacion" required placeholder="Parcela norte"></label><label>Profundidad (cm)<input id="c-profundidad" type="number" step="0.1" min="0.1" max="1000" required placeholder="20"></label><button type="submit">Agregar sensor +</button></form></article></section><div id="sensor-welcome" class="panel empty"><span class="spark">◎</span><h2>Conecta con lo que importa.</h2><p>Inicia sesión para ver tus sensores reales o crear una cuenta de agricultor.</p><button id="sensor-signin">Iniciar sesión →</button></div></section>
+<section id="mercado" class="page" hidden><p class="eyebrow">UNA COSECHA CON PERSPECTIVA</p><h1>Mercado</h1><article class="panel empty"><span class="spark">↗</span><h2>El contexto también se cultiva.</h2><p>La fuente de precios aún no está conectada.<br>No mostramos cotizaciones que no podamos verificar.</p><a class="button" href="#asistente">Preparar una consulta →</a></article></section>
+<section id="asistente" class="page" hidden><p class="eyebrow">PREGUNTAR ES EL PRIMER PASO</p><div class="section-heading"><h1>Asistente de campo</h1><span class="pill light">LLM · pendiente de conexión</span></div><div class="assistant-layout"><article class="panel chat-panel"><div class="chat-intro"><span class="spark">✧</span><h2>¿Qué quieres entender<br>de tu cultivo?</h2><p>Un espacio para tus preguntas sobre la tierra.<br>El servicio de inteligencia artificial aún no está conectado.</p></div><div id="chat-log" role="log" aria-live="polite"></div><div class="suggestions"><button type="button" data-question="¿Cómo interpretar la humedad de mi suelo?">Humedad del suelo ↗</button><button type="button" data-question="¿Qué datos necesito para planear el riego?">Planear el riego ↗</button><button type="button" data-question="¿Cómo comparar precios de mi cosecha?">Precios de mi cosecha ↗</button></div><form id="chat-form"><label class="sr-only" for="chat-input">Tu pregunta para el asistente</label><textarea id="chat-input" rows="2" maxlength="2000" placeholder="Escribe tu pregunta…" required></textarea><button type="submit" aria-label="Preparar consulta">↑</button></form><p class="small muted">Tus preguntas permanecen en esta sesión. No se envían a ningún modelo.</p></article><aside class="panel assistant-note"><div class="empty-plant"><svg viewBox="0 0 360 260" aria-hidden="true"><ellipse cx="180" cy="242" rx="115" ry="10" fill="#bcd1aa" opacity=".3"/><g class="plant"><path d="M180 238 Q160 140 190 49" fill="none" stroke="#699044" stroke-width="6"/><path d="M177 184 Q87 187 88 118 Q163 110 177 184" fill="#6f994f"/><path d="M177 143 Q250 147 263 78 Q195 70 177 143" fill="#92b56d"/><path d="M183 106 Q123 100 130 47 Q191 52 183 106" fill="#b5ca8a"/><path d="M189 68 Q232 54 220 15 Q183 26 189 68" fill="#547d38"/><path d="M177 184 L109 139 M177 143 L244 96 M183 106 L143 61" stroke="#ecedd5" fill="none" opacity=".5" stroke-width="2"/></g><path d="M143 212 L218 212 L206 251 L155 251Z" fill="#dab390"/><path d="M138 210H223V220H138Z" fill="#e7c9a9"/></svg></div><h3>Más contexto,<br>mejores preguntas.</h3><p>Incluye el cultivo, la ubicación y las lecturas de tus sensores. Nunca compartas contraseñas.</p><span class="pill light">Hecho para tu campo</span></aside></div></section>
+<footer>AgroDecide <span>·</span> Cultiva con claridad.<span class="footer-right">Ingeniería de Software II · UNAL</span></footer></main></div>
+<dialog id="login-dialog" aria-labelledby="login-title"><div id="vista-login"><button id="close-login" class="close" aria-label="Cerrar inicio de sesión">×</button><span class="brand-icon">❧</span><p class="eyebrow">BIENVENIDO A TU CAMPO</p><h2 id="login-title">Volvamos a crecer.</h2><p class="muted">Inicia sesión para consultar tus sensores.</p><form id="form-login"><label>Correo<input id="correo" type="email" autocomplete="username" required placeholder="tu@correo.com"></label><label>Contraseña<input id="contrasena" type="password" autocomplete="current-password" required></label><button type="submit">Entrar a mi espacio →</button><button type="button" id="btn-registrar" class="secondary">Crear cuenta de agricultor</button></form><p id="login-msg" class="msg" role="status"></p></div></dialog>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/auth.js"></script><script src="js/repositorio.js"></script><script src="js/sensores.js"></script><script src="js/estados.js"></script><script src="js/agricola.js"></script><script src="js/iot_ui.js"></script><script src="js/app.js"></script><script src="js/dashboard.js"></script></body></html>
