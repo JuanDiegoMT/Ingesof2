@@ -41,7 +41,7 @@ un código más viejo, donde estas líneas no coinciden.
 | 4 | Login | Backend · caso de uso | `agrodecide/aplicacion.py:22` | Normal | `usuario["rol"]` → `"administrador"`; `usuario["id"]` → entero > 0 | `usuario["rol"]` = `'administrador'`, `usuario["id"]` = `1`; Call Stack: `iniciar_sesion` (aplicacion.py:22) ← `despachar` (http.py:70) ← `__call__` (http.py:112) |
 | 5 | Login | Cliente · servicio | `frontend/js/auth.js:21` | Normal | `r.access_token.slice(0, 3)` → `"eyJ"`; `r.expires_in` → `900` | `r.access_token.slice(0, 3)` = `"eyJ"`, `r.expires_in` = `900` |
 | 6 | Crear | Cliente · vista | `frontend/js/app.js:82` | Normal | `sensor` → `{nombre, ubicacion, profundidad_cm: 15}` | `sensor` = `{nombre: "Sonda debug", ubicacion: "Parcela 1", profundidad_cm: 15}`; la vista muestra "Guardando…" |
-| 7 | Crear | Cliente · presentación | `frontend/js/sensores.js:39` | Normal | `this.estadoFormulario` → `"cargando"`; con *Step Into* (F11) se entra a `SensorRepositorio.crear` y luego a `HttpClient.request` | `Se puede ver el texto "Guardando..."` |
+| 7 | Crear | Cliente · presentación | `frontend/js/sensores.js:39` | Normal | `this.estadoFormulario` → `"cargando"`; con *Step Into* (F11) se entra a `SensorRepositorio.crear` y luego a `HttpClient.request` | La vista muestra "Guardando…" (`estadoFormulario` en `"cargando"`) |
 | 8 | Crear | Backend · controlador | `agrodecide/http.py:92` | Normal | `tabla` → `"sensores"`; `identificador` → `None`; `usuario["rol"]` → `"administrador"` | `tabla` = `'sensores'`, `identificador` = `None`, `usuario["rol"]` = `'administrador'`; Call Stack: `despachar` (http.py:92) ← `__call__` (http.py:112) |
 | 9 | Crear | Backend · caso de uso | `agrodecide/aplicacion.py:44` | **Condicional** `tabla == "sensores"` | `datos` → diccionario con `nombre`, `ubicacion` y `profundidad_cm` | `tabla` = `'sensores'`, `datos` = `{'nombre': 'Sonda debug', 'ubicacion': 'Parcela 1', 'profundidad_cm': 15}`; Call Stack: `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) |
 | 10 | Crear | Backend · dominio | `agrodecide/dominio.py:43` | Normal | `datos["profundidad_cm"]` → `15` (rango permitido: 0.1 a 1000) | `datos["profundidad_cm"]` = `15`; Call Stack: `desde_json` (dominio.py:43) ← `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) |
@@ -98,11 +98,11 @@ Configuración *Prueba de integración: CRUD de sensor y medición* de
 `tests.test_api.PruebasAPI.test_crud_y_consistencia_sensor_medicion` con un
 breakpoint en `agrodecide/aplicacion.py:44` (`Monitoreo.guardar`).
 
-Observado: `Observado: `tabla` = `'sensores'`; tras *Step Over*, `type(recurso).__name__` = `'Sensor'`.
+Observado: `tabla` = `'sensores'`; tras *Step Over*, `type(recurso).__name__` = `'Sensor'`.
 Call Stack: `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) ← `__call__` (http.py:112)
-← `solicitar` (test_api.py) ← `test_crud_y_consistencia_sensor_medicion` (test_api.py).
+← `solicitar` (test_api.py:57) ← `test_crud_y_consistencia_sensor_medicion` (test_api.py).
 
-![Prueba de integración detenida en aplicacion.py:44](evidencias/depuracion/prueba-integracion-aplicacion-py-44.png)`.
+![Prueba de integración detenida en aplicacion.py:44](evidencias/depuracion/prueba-integracion-aplicacion-py-44.png)
 
 ## Hallazgo
 
