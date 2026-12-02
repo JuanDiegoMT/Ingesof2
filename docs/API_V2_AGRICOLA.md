@@ -113,6 +113,50 @@ Se puede asociar una transacción a un ciclo de cultivo enviando juntos `crop_cy
 
 El resumen no suma monedas distintas entre sí. Si la finca registra varias monedas, los totales globales `income`, `expenses` y `profit` son `null`; `totals_by_currency` presenta cada moneda separadamente.
 
+## Inventario
+
+El inventario utiliza un libro de movimientos. El stock no se modifica directamente: se calcula como entradas menos salidas por producto y bodega.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/inventory/products` | Catálogo global de productos |
+| GET | `/api/v2/inventory/categories` | Categorías de producto |
+| GET | `/api/v2/inventory/movement-types` | Tipos de movimiento (entrada/salida) |
+| GET | `/api/v2/farms/{farm_id}/warehouses` | Bodegas de una finca |
+| POST | `/api/v2/farms/{farm_id}/warehouses` | Crear bodega |
+| GET | `/api/v2/farms/{farm_id}/inventory/stock` | Stock disponible por bodega y producto |
+| GET | `/api/v2/farms/{farm_id}/warehouses/{warehouse_id}/movements` | Historial de movimientos |
+| POST | `/api/v2/farms/{farm_id}/warehouses/{warehouse_id}/movements` | Registrar entrada o salida |
+| DELETE | `/api/v2/farms/{farm_id}/warehouses/{warehouse_id}/movements/{movement_id}` | Eliminar movimiento |
+
+Ejemplo de entrada:
+
+```json
+{
+  "product_id": 1,
+  "movement_type_id": 1,
+  "quantity": 50,
+  "unit_cost": 3000
+}
+```
+
+Ejemplo de salida:
+
+```json
+{
+  "product_id": 1,
+  "movement_type_id": 2,
+  "quantity": 5,
+  "field_event_id": 12
+}
+```
+
+`movement_type_id` debe corresponder a un tipo configurado con dirección `in` o `out`. Las salidas no pueden superar el stock disponible. Si se asocia un evento de campo, este debe pertenecer a la misma finca. El servicio bloquea la fila de bodega durante la escritura para serializar movimientos concurrentes sobre esa bodega; la regla de stock no negativo también permanece en el trigger de PostgreSQL.
+
+Los movimientos guardan cantidad, costo unitario opcional, fecha, usuario creador y evento asociado. El esquema actual no incluye edición de movimientos: se registra un movimiento compensatorio o se elimina un movimiento equivocado cuando las reglas de stock lo permiten.
+
+El seed de desarrollo garantiza los tipos de movimiento `entrada` y `salida` de forma idempotente.
+
 ## Seguridad y aislamiento
 
 - Cada consulta o mutación de fincas comprueba `farm.farm_members` usando el `user_id` autenticado.
