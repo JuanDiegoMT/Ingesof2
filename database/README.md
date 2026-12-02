@@ -75,3 +75,8 @@ el **ETL de carga del Excel** quedan definidos en estructura (`ai.knowledge_chun
 referencia estable; tablas `dq.import_*`) pero su ejecución requiere,
 respectivamente, la extensión `pgvector` y el archivo del dataset, que no se
 incluyen en este entregable.
+
+
+## Separación de roles de PostgreSQL
+
+La configuración recomendada separa `agro_migrator` (propietario de esquemas y ejecutor de Alembic) de `agro` (credencial de runtime con permisos DML). Para instalarla en una base existente, sigue [la guía de separación de roles](../docs/POSTGRES_ROLE_SEPARATION.md) y ejecuta `database/security/setup_roles.sql` como administrador.

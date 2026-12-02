@@ -19,9 +19,32 @@ from backend.db import dsn
 from .dominio import ErrorAPI
 from .identidad_agricola import IdentidadAgricola, TokensAgricolas
 from .seguridad import crear_hash_argon2
+from .operaciones_agricolas import OperacionesAgricolas
+from .inventario_agricola import InventarioAgricola
+from .actividades_agricolas import ActividadesAgricolas
 
 
-FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots))?$")
+FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|customers|financial-summary|crop-profitability))?$")
+CROP_VARIETIES_ROUTE = re.compile(r"^/api/v2/crops/([1-9][0-9]*)/varieties$")
+CYCLE_ROUTE = re.compile(r"^/api/v2/crop-cycles/([1-9][0-9]*)(?:/(harvests))?$")
+HARVEST_ROUTE = re.compile(r"^/api/v2/harvests/([1-9][0-9]*)$")
+TRANSACTION_ROUTE = re.compile(r"^/api/v2/transactions/([1-9][0-9]*)$")
+SALE_ROUTE = re.compile(r"^/api/v2/sales/([1-9][0-9]*)$")
+CUSTOMER_ROUTE = re.compile(r"^/api/v2/customers/([1-9][0-9]*)$")
+SALE_PAYMENTS_ROUTE = re.compile(r"^/api/v2/sales/([1-9][0-9]*)/payments$")
+PAYMENT_ROUTE = re.compile(r"^/api/v2/payments/([1-9][0-9]*)$")
+CROP_ROUTE = re.compile(r"^/api/v2/crops$")
+FINANCIAL_CATEGORIES_ROUTE = "/api/v2/financial-categories"
+INVENTORY_PRODUCTS_ROUTE = "/api/v2/inventory/products"
+INVENTORY_CATEGORIES_ROUTE = "/api/v2/inventory/categories"
+INVENTORY_MOVEMENT_TYPES_ROUTE = "/api/v2/inventory/movement-types"
+INVENTORY_FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/(warehouses|inventory/stock)$")
+INVENTORY_MOVEMENTS_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/warehouses/([1-9][0-9]*)/movements(?:/([1-9][0-9]*))?$")
+ACTIVITY_FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/(activities|tasks)$")
+ACTIVITY_ROUTE = re.compile(r"^/api/v2/activities/([1-9][0-9]*)$")
+TASK_ROUTE = re.compile(r"^/api/v2/tasks/([1-9][0-9]*)$")
+ACTIVITY_TYPES_ROUTE = "/api/v2/activity-types"
+TASK_STATUSES_ROUTE = "/api/v2/task-statuses"
 MAX_BODY = 16_384
 
 
@@ -29,6 +52,9 @@ class ControladorAgricolaHTTP:
     def __init__(self, identidad, database_dsn):
         self.identidad = identidad
         self.database_dsn = database_dsn
+        self.operaciones = OperacionesAgricolas(database_dsn)
+        self.inventario = InventarioAgricola(database_dsn)
+        self.actividades = ActividadesAgricolas(database_dsn)
 
     @staticmethod
     def _json_body(env):
@@ -143,14 +169,293 @@ class ControladorAgricolaHTTP:
             if path == "/api/v2/farms" and method == "GET":
                 user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
                 return self._response(start_response, 200, {"items": self._farms(user)})
-            match = FARM_ROUTE.fullmatch(path)
-            if match and method == "GET":
+            # Todo el dominio agrícola requiere identidad autenticada.
+            user = None
+            if path.startswith("/api/v2/") and not (path == "/api/v2/auth/login" and method == "POST"):
                 user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
-                farm_id = int(match.group(1))
-                if match.group(2) == "plots":
+
+            if path == "/api/v2/crops" and method == "GET":
+                return self._response(start_response, 200, {"items": self.operaciones.cultivos()})
+            match = CROP_VARIETIES_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.operaciones.variedades(int(match.group(1)))
+                })
+            if path == FINANCIAL_CATEGORIES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.operaciones.categorias_financeiras()
+                })
+
+            if path == ACTIVITY_TYPES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.actividades.tipos_evento()
+                })
+            if path == TASK_STATUSES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.actividades.estados_tarea()
+                })
+
+            match = ACTIVITY_FARM_ROUTE.fullmatch(path)
+            if match:
+                farm_id, resource = int(match.group(1)), match.group(2)
+                if resource == "activities":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.actividades.listar_eventos(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.actividades.crear_evento(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "tasks":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.actividades.listar_tareas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.actividades.crear_tarea(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+
+            match = ACTIVITY_ROUTE.fullmatch(path)
+            if match:
+                event_id = int(match.group(1))
+                if method == "GET":
                     return self._response(start_response, 200,
-                                          {"items": self._plots(user, farm_id)})
-                return self._response(start_response, 200, self._farm_detail(user, farm_id))
+                        self.actividades.obtener_evento(user["user_id"], event_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.actividades.actualizar_evento(
+                        user["user_id"], event_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.actividades.eliminar_evento(user["user_id"], event_id))
+
+            match = TASK_ROUTE.fullmatch(path)
+            if match:
+                task_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.actividades.obtener_tarea(user["user_id"], task_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.actividades.actualizar_tarea(
+                        user["user_id"], task_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.actividades.eliminar_tarea(user["user_id"], task_id))
+
+            if path == INVENTORY_PRODUCTS_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.productos()})
+            if path == INVENTORY_PRODUCTS_ROUTE and method == "POST":
+                result = self.inventario.crear_producto(self._json_body(env))
+                return self._response(start_response, 201, result)
+            if path == INVENTORY_CATEGORIES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.categorias()})
+            if path == INVENTORY_MOVEMENT_TYPES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.tipos_movimiento()})
+
+            match = INVENTORY_FARM_ROUTE.fullmatch(path)
+            if match:
+                farm_id, resource = int(match.group(1)), match.group(2)
+                if resource == "warehouses":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.inventario.bodegas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.inventario.crear_bodega(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "inventory/stock" and method == "GET":
+                    return self._response(start_response, 200, {
+                        "items": self.inventario.stock(user["user_id"], farm_id)
+                    })
+
+            match = INVENTORY_MOVEMENTS_ROUTE.fullmatch(path)
+            if match:
+                farm_id, warehouse_id, movement_id = map(
+                    lambda value: int(value) if value is not None else None, match.groups()
+                )
+                if movement_id is not None and method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.inventario.eliminar_movimiento(
+                            user["user_id"], farm_id, warehouse_id, movement_id
+                        ))
+                if movement_id is None and method == "GET":
+                    return self._response(start_response, 200, {
+                        "items": self.inventario.movimientos(user["user_id"], farm_id, warehouse_id)
+                    })
+                if movement_id is None and method == "POST":
+                    result = self.inventario.crear_movimiento(
+                        user["user_id"], farm_id, warehouse_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 201, result)
+
+            match = FARM_ROUTE.fullmatch(path)
+            if match:
+                farm_id = int(match.group(1))
+                resource = match.group(2)
+                if resource is None and method == "GET":
+                    return self._response(start_response, 200, self._farm_detail(user, farm_id))
+                if resource == "plots" and method == "GET":
+                    return self._response(start_response, 200, {"items": self._plots(user, farm_id)})
+                if resource == "crop-cycles":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_ciclos(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_ciclo(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "transactions":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_transacciones(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_transaccion(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "sales":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_ventas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_venta(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "customers":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_clientes(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_cliente(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "financial-summary" and method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.resumen_financiero(user["user_id"], farm_id))
+                if resource == "crop-profitability" and method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.rentabilidad_cultivos(user["user_id"], farm_id))
+
+            match = CYCLE_ROUTE.fullmatch(path)
+            if match:
+                cycle_id = int(match.group(1))
+                child = match.group(2)
+                if child == "harvests":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_cosechas(user["user_id"], cycle_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_cosecha(
+                            user["user_id"], cycle_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                else:
+                    if method == "GET":
+                        return self._response(start_response, 200,
+                            self.operaciones.obtener_ciclo(user["user_id"], cycle_id))
+                    if method in ("PATCH", "PUT"):
+                        result = self.operaciones.actualizar_ciclo(
+                            user["user_id"], cycle_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 200, result)
+                    if method == "DELETE":
+                        return self._response(start_response, 200,
+                            self.operaciones.eliminar_ciclo(user["user_id"], cycle_id))
+
+            match = HARVEST_ROUTE.fullmatch(path)
+            if match:
+                harvest_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_cosecha(user["user_id"], harvest_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_cosecha(
+                        user["user_id"], harvest_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_cosecha(user["user_id"], harvest_id))
+
+            match = SALE_PAYMENTS_ROUTE.fullmatch(path)
+            if match:
+                sale_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.listar_pagos(user["user_id"], sale_id))
+                if method == "POST":
+                    result = self.operaciones.registrar_pago(
+                        user["user_id"], sale_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 201, result)
+
+            match = CUSTOMER_ROUTE.fullmatch(path)
+            if match:
+                customer_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_cliente(user["user_id"], customer_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_cliente(
+                        user["user_id"], customer_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_cliente(user["user_id"], customer_id))
+
+            match = PAYMENT_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                return self._response(start_response, 200,
+                    self.operaciones.obtener_pago(user["user_id"], int(match.group(1))))
+
+            match = SALE_ROUTE.fullmatch(path)
+            if match:
+                sale_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_venta(user["user_id"], sale_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_venta(
+                        user["user_id"], sale_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_venta(user["user_id"], sale_id))
+
+            match = TRANSACTION_ROUTE.fullmatch(path)
+            if match:
+                transaction_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_transaccion(user["user_id"], transaction_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_transaccion(
+                        user["user_id"], transaction_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_transaccion(user["user_id"], transaction_id))
+
             if path.startswith("/api/v2/"):
                 raise ErrorAPI(404, "ruta_inexistente", "La ruta agrícola solicitada no existe.")
             raise ErrorAPI(404, "ruta_inexistente", "La ruta solicitada no existe.")

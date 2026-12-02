@@ -34,10 +34,25 @@ class PruebasAPIPostgres(unittest.TestCase):
             db.connect().close()
         except psycopg.OperationalError as error:
             self.skipTest(f"PostgreSQL no disponible: {error}")
-        # Estado limpio en el esquema de compatibilidad
-        with db.connect() as conn, conn.cursor() as cur:
-            cur.execute("TRUNCATE prototipo.mediciones, prototipo.sensores, prototipo.usuarios RESTART IDENTITY CASCADE")
-            conn.commit()
+        # El usuario de aplicación no debe tener TRUNCATE. La limpieza de
+        # fixtures legacy usa la credencial separada de migraciones.
+        cleanup_dsn = (
+            os.environ.get("AGRODECIDE_TEST_CLEANUP_DSN")
+            or os.environ.get("AGRODECIDE_MIGRATION_DB_URL")
+        )
+        if not cleanup_dsn:
+            raise RuntimeError(
+                "Defina AGRODECIDE_TEST_CLEANUP_DSN con el rol agro_migrator "
+                "para limpiar el esquema prototipo; no se omiten estas pruebas."
+            )
+        cleanup_dsn = cleanup_dsn.replace(
+            "postgresql+psycopg://", "postgresql://", 1
+        )
+        with psycopg.connect(cleanup_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                "TRUNCATE prototipo.mediciones, prototipo.sensores, "
+                "prototipo.usuarios RESTART IDENTITY CASCADE"
+            )
 
         config = {
             "AGRODECIDE_DB_BACKEND": "postgres",
