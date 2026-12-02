@@ -113,6 +113,60 @@ Se puede asociar una transacción a un ciclo de cultivo enviando juntos `crop_cy
 
 El resumen no suma monedas distintas entre sí. Si la finca registra varias monedas, los totales globales `income`, `expenses` y `profit` son `null`; `totals_by_currency` presenta cada moneda separadamente.
 
+## Actividades agrícolas y tareas
+
+Las actividades son eventos realizados en una parcela y opcionalmente asociados a un ciclo de cultivo. Las tareas son trabajo planificado que puede asignarse a un usuario que pertenezca a la misma finca.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/activity-types` | Catálogo de tipos de actividad |
+| GET | `/api/v2/task-statuses` | Catálogo de estados de tarea |
+| GET | `/api/v2/farms/{farm_id}/activities` | Historial de actividades de la finca |
+| POST | `/api/v2/farms/{farm_id}/activities` | Registrar actividad |
+| GET | `/api/v2/activities/{event_id}` | Consultar actividad |
+| PATCH | `/api/v2/activities/{event_id}` | Actualizar tipo, etapa, fechas, cantidad o notas |
+| DELETE | `/api/v2/activities/{event_id}` | Eliminar actividad sin movimientos de inventario asociados |
+| GET | `/api/v2/farms/{farm_id}/tasks` | Listar tareas de la finca |
+| POST | `/api/v2/farms/{farm_id}/tasks` | Crear tarea para un ciclo de cultivo |
+| GET | `/api/v2/tasks/{task_id}` | Consultar tarea |
+| PATCH | `/api/v2/tasks/{task_id}` | Actualizar asignación, estado, fechas o descripción |
+| DELETE | `/api/v2/tasks/{task_id}` | Eliminar tarea |
+
+Ejemplo de actividad:
+
+```json
+{
+  "plot_id": 1,
+  "crop_cycle_id": 1,
+  "event_type_id": 2,
+  "start_datetime": "2026-12-03T07:00:00-05:00",
+  "end_datetime": "2026-12-03T08:00:00-05:00",
+  "amount": 12.5,
+  "notes": "Aplicación registrada en el lote"
+}
+```
+
+La parcela debe pertenecer a la finca autenticada y, si se informa `crop_cycle_id`, ese ciclo debe pertenecer a la misma parcela. El tipo de evento y la etapa fenológica deben existir en sus catálogos. Las fechas se validan para que el final no preceda al inicio.
+
+Ejemplo de tarea:
+
+```json
+{
+  "crop_cycle_id": 1,
+  "event_type_id": 2,
+  "assigned_user_id": 1,
+  "description": "Aplicar fertilizante al lote",
+  "scheduled_at": "2026-12-03T07:00:00-05:00",
+  "status_id": 1
+}
+```
+
+La tarea debe pertenecer a un ciclo de la finca. El usuario asignado, cuando se indica, debe ser miembro de esa misma finca. Los identificadores de parcela y ciclo no se pueden cambiar mediante PATCH.
+
+Los movimientos de inventario pueden referenciar `field_event_id`, lo que permite trazar el consumo de insumos hasta una actividad. Si una actividad ya tiene movimientos de inventario asociados, la API rechaza su eliminación para no perder esa relación de auditoría. Los costos monetarios siguen registrándose en el módulo financiero y se asignan al ciclo mediante `fin.transaction_allocations`; no se inventa una columna de costo en `ops.field_events`.
+
+Los catálogos de tipos de evento y estados de tarea se inicializan con `database/seeds/reference_data.sql`.
+
 ## Inventario
 
 El inventario utiliza un libro de movimientos. El stock no se modifica directamente: se calcula como entradas menos salidas por producto y bodega. El catálogo de productos es compartido entre fincas, según el esquema actual; las bodegas y sus movimientos sí están aislados por finca.
