@@ -1,12 +1,13 @@
 """Entorno de Alembic para AgroDecide 2.0.
 
-La URL de conexión se toma del entorno para no quemar credenciales:
-  - AGRODECIDE_DB_URL  (URL SQLAlchemy completa), o
-  - variables PGUSER/PGPASSWORD/PGHOST/PGPORT/PGDATABASE.
+Alembic requiere una credencial explícita y separada:
+  - AGRODECIDE_MIGRATION_DB_URL (URL SQLAlchemy del rol agro_migrator).
+
+No se reutiliza PGUSER/PGPASSWORD ni el DSN del backend, para impedir que
+una migración se ejecute accidentalmente con el rol de aplicación agro.
 """
 
 import os
-import urllib.parse
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
@@ -17,16 +18,17 @@ config = context.config
 
 
 def _url() -> str:
-    url = os.environ.get("AGRODECIDE_DB_URL")
-    if url:
-        return url
-    user = os.environ.get("PGUSER", "agro")
-    pw = os.environ.get("PGPASSWORD", "")
-    host = os.environ.get("PGHOST", "localhost")
-    port = os.environ.get("PGPORT", "5432")
-    dbname = os.environ.get("PGDATABASE", "agrodecide")
-    auth = user + (f":{urllib.parse.quote(pw)}" if pw else "")
-    return f"postgresql+psycopg://{auth}@{host}:{port}/{dbname}"
+    url = os.environ.get("AGRODECIDE_MIGRATION_DB_URL")
+    if not url:
+        raise RuntimeError(
+            "Defina AGRODECIDE_MIGRATION_DB_URL con la conexión del rol agro_migrator. "
+            "Alembic no reutiliza las credenciales del usuario de aplicación."
+        )
+    if not url.startswith(("postgresql://", "postgresql+psycopg://")):
+        raise RuntimeError(
+            "AGRODECIDE_MIGRATION_DB_URL debe usar postgresql:// o postgresql+psycopg://."
+        )
+    return url
 
 
 config.set_main_option("sqlalchemy.url", _url())
