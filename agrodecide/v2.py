@@ -161,7 +161,7 @@ class ControladorAgricolaHTTP:
             match = CROP_VARIETIES_ROUTE.fullmatch(path)
             if match and method == "GET":
                 return self._response(start_response, 200, {
-                    "items": self.operaciones.variedades(user["user_id"], int(match.group(1)))
+                    "items": self.operaciones.variedades(int(match.group(1)))
                 })
             if path == FINANCIAL_CATEGORIES_ROUTE and method == "GET":
                 return self._response(start_response, 200, {
