@@ -44,7 +44,7 @@ def _date(value, field, nullable=False):
 def _decimal(value, field, minimum, maximum=None, nullable=False):
     if value is None and nullable:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str, Decimal)):
         _error(400, "entrada_invalida", f"{field} debe ser un número.")
     try:
         number = Decimal(str(value))
@@ -460,13 +460,21 @@ class OperacionesAgricolas:
             """,(farm_id,))
             income,expense=cur.fetchone()
             cur.execute("""
-                SELECT cu.currency_code,fc.category_type,SUM(t.amount)
+                SELECT cu.currency_code,
+                       COALESCE(SUM(t.amount) FILTER (WHERE fc.category_type='income'),0),
+                       COALESCE(SUM(t.amount) FILTER (WHERE fc.category_type='expense'),0)
                 FROM fin.financial_transactions t
                 JOIN fin.financial_categories fc ON fc.category_id=t.category_id
                 JOIN fin.currencies cu ON cu.currency_id=t.currency_id
                 WHERE t.farm_id=%s
-                GROUP BY cu.currency_code,fc.category_type ORDER BY cu.currency_code,fc.category_type
+                GROUP BY cu.currency_code ORDER BY cu.currency_code
             """,(farm_id,))
-            by_currency=[{"currency_code":r[0],"category_type":r[1],"amount":r[2]} for r in cur.fetchall()]
-        return {"farm_id":farm_id,"income":income,"expenses":expense,"profit":income-expense,
-                "totals_by_currency_and_type":by_currency}
+            by_currency=[{"currency_code":r[0],"income":r[1],"expenses":r[2],"profit":r[1]-r[2]} for r in cur.fetchall()]
+        # Never add amounts expressed in different currencies.
+        single_currency = by_currency[0] if len(by_currency) == 1 else None
+        return {"farm_id":farm_id,
+                "income":single_currency["income"] if single_currency else None,
+                "expenses":single_currency["expenses"] if single_currency else None,
+                "profit":single_currency["profit"] if single_currency else None,
+                "currency_code":single_currency["currency_code"] if single_currency else None,
+                "totals_by_currency":by_currency}
