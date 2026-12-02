@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import unittest
+import psycopg
 from datetime import date
 from wsgiref.util import setup_testing_defaults
 
@@ -61,7 +62,19 @@ class PruebasClientesYPagosV2(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         if not getattr(cls,"harvest_ids",None):return
-        with db.connect() as conn,conn.cursor() as cur:
+        cleanup_dsn=(
+            os.environ.get("AGRODECIDE_TEST_CLEANUP_DSN")
+            or os.environ.get("AGRODECIDE_MIGRATION_DB_URL")
+        )
+        if not cleanup_dsn:
+            raise RuntimeError(
+                "Defina AGRODECIDE_TEST_CLEANUP_DSN (rol agro_migrator) "
+                "para limpiar fixtures sin dar DELETE sobre el libro de pagos a agro."
+            )
+        cleanup_dsn=cleanup_dsn.replace(
+            "postgresql+psycopg://","postgresql://",1
+        )
+        with psycopg.connect(cleanup_dsn) as conn,conn.cursor() as cur:
             cur.execute("DELETE FROM fin.sale_payments WHERE sale_id = ANY(%s)",(cls.sale_ids or [0],))
             cur.execute("DELETE FROM fin.sales WHERE sale_id = ANY(%s)",(cls.sale_ids or [0],))
             cur.execute("DELETE FROM fin.customers WHERE customer_id = ANY(%s)",(cls.customer_ids or [0],))
