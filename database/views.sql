@@ -148,6 +148,7 @@ WITH ventas AS (
       JOIN crop.harvests h ON h.harvest_id = si.harvest_id
       JOIN crop.crop_cycles cc ON cc.crop_cycle_id = h.crop_cycle_id
       JOIN farm.plots p ON p.plot_id = cc.plot_id AND p.farm_id = s.farm_id
+     WHERE s.status <> 'cancelled'
      GROUP BY h.crop_cycle_id, s.currency_id
 ),
 gastos AS (
