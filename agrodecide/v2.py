@@ -177,6 +177,9 @@ class ControladorAgricolaHTTP:
 
             if path == INVENTORY_PRODUCTS_ROUTE and method == "GET":
                 return self._response(start_response, 200, {"items": self.inventario.productos()})
+            if path == INVENTORY_PRODUCTS_ROUTE and method == "POST":
+                result = self.inventario.crear_producto(self._json_body(env))
+                return self._response(start_response, 201, result)
             if path == INVENTORY_CATEGORIES_ROUTE and method == "GET":
                 return self._response(start_response, 200, {"items": self.inventario.categorias()})
             if path == INVENTORY_MOVEMENT_TYPES_ROUTE and method == "GET":
