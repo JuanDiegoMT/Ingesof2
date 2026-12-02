@@ -72,11 +72,13 @@ def _lookup_basicos(cur):
                     ("INSERT INTO fin.financial_categories(category_name,category_type) VALUES('Fertilizantes','expense') RETURNING category_id", ()))
     entrada = _id_por(cur, "SELECT movement_type_id FROM inv.inventory_movement_types WHERE movement_type_name='entrada'", (),
                       ("INSERT INTO inv.inventory_movement_types(movement_type_name,movement_direction) VALUES('entrada','in') RETURNING movement_type_id", ()))
-    return cop, gasto, entrada
+    salida = _id_por(cur, "SELECT movement_type_id FROM inv.inventory_movement_types WHERE movement_type_name='salida'", (),
+                     ("INSERT INTO inv.inventory_movement_types(movement_type_name,movement_direction) VALUES('salida','out') RETURNING movement_type_id", ()))
+    return cop, gasto, entrada, salida
 
 
 def _crear_granjero(cur, username, correo, nombre, cultivos, rol_id, basicos):
-    cop, cat_gasto, mov_entrada = basicos
+    cop, cat_gasto, mov_entrada, _mov_salida = basicos
 
     # Usuario (idempotente por username) con hash Argon2id
     user_id = _id_por(
