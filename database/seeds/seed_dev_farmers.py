@@ -74,6 +74,15 @@ def _lookup_basicos(cur):
                       ("INSERT INTO inv.inventory_movement_types(movement_type_name,movement_direction) VALUES('entrada','in') RETURNING movement_type_id", ()))
     salida = _id_por(cur, "SELECT movement_type_id FROM inv.inventory_movement_types WHERE movement_type_name='salida'", (),
                      ("INSERT INTO inv.inventory_movement_types(movement_type_name,movement_direction) VALUES('salida','out') RETURNING movement_type_id", ()))
+
+    # Catálogo global de inventario: se completa aunque los cinco granjeros
+    # ya existan, porque _lookup_basicos se ejecuta en cada corrida del seed.
+    for category_name in ("Fertilizantes", "Semillas", "Plaguicidas",
+                          "Herramientas", "Combustibles", "Otros"):
+        cur.execute("""
+            INSERT INTO inv.product_categories(category_name)
+            VALUES(%s) ON CONFLICT (category_name) DO NOTHING
+        """, (category_name,))
     return cop, gasto, entrada, salida
 
 
