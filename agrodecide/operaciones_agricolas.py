@@ -542,3 +542,154 @@ class OperacionesAgricolas:
             )
             items = [_as_dict(row, keys) for row in cur.fetchall()]
         return {"farm_id": farm_id, "items": items}
+
+    def listar_ventas(self, user_id, farm_id):
+        farm_id = _id(farm_id, "farm_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT s.sale_id,s.farm_id,s.customer_id,c.customer_name,
+                       s.currency_id,cu.currency_code,s.sale_date,s.status,
+                       COALESCE(SUM(si.quantity_kg*si.unit_price),0) AS total,
+                       COALESCE(json_agg(json_build_object(
+                           'sale_item_id',si.sale_item_id,'harvest_id',si.harvest_id,
+                           'quantity_kg',si.quantity_kg,'unit_price',si.unit_price
+                       ) ORDER BY si.sale_item_id) FILTER (WHERE si.sale_item_id IS NOT NULL),'[]'::json) AS items
+                FROM farm.farm_members fm
+                JOIN fin.sales s ON s.farm_id=fm.farm_id
+                JOIN fin.currencies cu ON cu.currency_id=s.currency_id
+                LEFT JOIN fin.customers c ON c.customer_id=s.customer_id
+                LEFT JOIN fin.sale_items si ON si.sale_id=s.sale_id
+                WHERE fm.user_id=%s AND fm.farm_id=%s
+                GROUP BY s.sale_id,c.customer_name,cu.currency_code
+                ORDER BY s.sale_date DESC,s.sale_id DESC
+            """, (user_id, farm_id))
+            keys=("sale_id","farm_id","customer_id","customer_name","currency_id",
+                  "currency_code","sale_date","status","total","items")
+            return [_as_dict(row,keys) for row in cur.fetchall()]
+
+    def crear_venta(self, user_id, farm_id, data):
+        farm_id = _id(farm_id, "farm_id")
+        _object(data, ("currency_id","sale_date","items"),
+                ("customer_id","status"))
+        currency_id = _id(data["currency_id"], "currency_id")
+        sale_date = _date(data["sale_date"], "sale_date")
+        customer_id = data.get("customer_id")
+        if customer_id is not None:
+            customer_id = _id(customer_id, "customer_id")
+        status = data.get("status", "registered")
+        if status not in ("registered","partially_paid","paid","cancelled"):
+            _error(400,"estado_venta_invalido","Estado permitido: registered, partially_paid, paid o cancelled.")
+        items = data["items"]
+        if not isinstance(items,list) or not items:
+            _error(400,"items_invalidos","La venta debe contener al menos un ítem.")
+        normalized=[]
+        for item in items:
+            _object(item,("harvest_id","quantity_kg","unit_price"))
+            normalized.append({
+                "harvest_id":_id(item["harvest_id"],"harvest_id"),
+                "quantity_kg":_decimal(item["quantity_kg"],"quantity_kg","0.001"),
+                "unit_price":_decimal(item["unit_price"],"unit_price",0),
+            })
+        requested={}
+        for item in normalized:
+            requested[item["harvest_id"]]=requested.get(item["harvest_id"],Decimal("0"))+item["quantity_kg"]
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",(user_id,farm_id))
+            if cur.fetchone() is None:
+                _error(404,"finca_no_encontrada","La finca solicitada no existe.")
+            cur.execute("SELECT 1 FROM fin.currencies WHERE currency_id=%s",(currency_id,))
+            if cur.fetchone() is None:
+                _error(400,"moneda_invalida","La moneda indicada no existe.")
+            if customer_id is not None:
+                cur.execute("SELECT 1 FROM fin.customers WHERE customer_id=%s AND farm_id=%s",(customer_id,farm_id))
+                if cur.fetchone() is None:
+                    _error(404,"cliente_no_encontrado","El cliente no pertenece a esta finca.")
+            # Lock harvest rows in stable order to serialize competing sales.
+            for harvest_id in sorted(requested):
+                cur.execute("""
+                    SELECT h.gross_weight_kg-h.rejected_weight_kg
+                    FROM crop.harvests h
+                    JOIN crop.crop_cycles cc ON cc.crop_cycle_id=h.crop_cycle_id
+                    JOIN farm.plots p ON p.plot_id=cc.plot_id
+                    WHERE h.harvest_id=%s AND p.farm_id=%s
+                    FOR UPDATE OF h
+                """,(harvest_id,farm_id))
+                row=cur.fetchone()
+                if row is None:
+                    _error(404,"cosecha_no_encontrada","La cosecha no existe o no pertenece a esta finca.")
+                net_available=row[0]
+                cur.execute("""
+                    SELECT COALESCE(SUM(si.quantity_kg),0)
+                    FROM fin.sale_items si JOIN fin.sales s ON s.sale_id=si.sale_id
+                    WHERE si.harvest_id=%s AND s.status <> 'cancelled'
+                """,(harvest_id,))
+                sold=cur.fetchone()[0]
+                if requested[harvest_id] > net_available-sold:
+                    _error(409,"stock_cosecha_insuficiente",
+                           f"Cantidad disponible de la cosecha {harvest_id}: {net_available-sold} kg.")
+            cur.execute("""
+                INSERT INTO fin.sales(farm_id,customer_id,currency_id,sale_date,status)
+                VALUES(%s,%s,%s,%s,%s) RETURNING sale_id
+            """,(farm_id,customer_id,currency_id,sale_date,status))
+            sale_id=cur.fetchone()[0]
+            for item in normalized:
+                cur.execute("""
+                    INSERT INTO fin.sale_items(sale_id,harvest_id,quantity_kg,unit_price)
+                    VALUES(%s,%s,%s,%s)
+                """,(sale_id,item["harvest_id"],item["quantity_kg"],item["unit_price"]))
+        return self.obtener_venta(user_id,sale_id)
+
+    def obtener_venta(self,user_id,sale_id):
+        sale_id=_id(sale_id,"sale_id")
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT s.sale_id,s.farm_id,s.customer_id,c.customer_name,
+                       s.currency_id,cu.currency_code,s.sale_date,s.status,
+                       COALESCE(SUM(si.quantity_kg*si.unit_price),0) AS total,
+                       COALESCE(json_agg(json_build_object(
+                           'sale_item_id',si.sale_item_id,'harvest_id',si.harvest_id,
+                           'quantity_kg',si.quantity_kg,'unit_price',si.unit_price
+                       ) ORDER BY si.sale_item_id) FILTER (WHERE si.sale_item_id IS NOT NULL),'[]'::json) AS items
+                FROM fin.sales s
+                JOIN farm.farm_members fm ON fm.farm_id=s.farm_id AND fm.user_id=%s
+                JOIN fin.currencies cu ON cu.currency_id=s.currency_id
+                LEFT JOIN fin.customers c ON c.customer_id=s.customer_id
+                LEFT JOIN fin.sale_items si ON si.sale_id=s.sale_id
+                WHERE s.sale_id=%s
+                GROUP BY s.sale_id,c.customer_name,cu.currency_code
+            """,(user_id,sale_id))
+            row=cur.fetchone()
+        if row is None:
+            _error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
+        return _as_dict(row,("sale_id","farm_id","customer_id","customer_name",
+            "currency_id","currency_code","sale_date","status","total","items"))
+
+    def actualizar_venta(self,user_id,sale_id,data):
+        current=self.obtener_venta(user_id,sale_id)
+        allowed={"customer_id","currency_id","sale_date","status"}
+        if not isinstance(data,dict) or not data or set(data)-allowed:
+            _error(400,"entrada_invalida","Indique campos válidos de la venta.")
+        customer_id=data.get("customer_id",current["customer_id"])
+        if customer_id is not None: customer_id=_id(customer_id,"customer_id")
+        currency_id=_id(data.get("currency_id",current["currency_id"]),"currency_id")
+        sale_date=_date(data.get("sale_date",current["sale_date"].isoformat()),"sale_date")
+        status=data.get("status",current["status"])
+        if status not in ("registered","partially_paid","paid","cancelled"):
+            _error(400,"estado_venta_invalido","Estado de venta no permitido.")
+        with self._conn() as conn,conn.cursor() as cur:
+            if customer_id is not None:
+                cur.execute("SELECT 1 FROM fin.customers WHERE customer_id=%s AND farm_id=%s",(customer_id,current["farm_id"]))
+                if cur.fetchone() is None: _error(404,"cliente_no_encontrado","El cliente no pertenece a esta finca.")
+            cur.execute("SELECT 1 FROM fin.currencies WHERE currency_id=%s",(currency_id,))
+            if cur.fetchone() is None: _error(400,"moneda_invalida","La moneda indicada no existe.")
+            cur.execute("""
+                UPDATE fin.sales SET customer_id=%s,currency_id=%s,sale_date=%s,status=%s
+                WHERE sale_id=%s
+            """,(customer_id,currency_id,sale_date,status,sale_id))
+        return self.obtener_venta(user_id,sale_id)
+
+    def eliminar_venta(self,user_id,sale_id):
+        self.obtener_venta(user_id,sale_id)
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("DELETE FROM fin.sales WHERE sale_id=%s",(sale_id,))
+        return {"deleted":True,"sale_id":sale_id}
