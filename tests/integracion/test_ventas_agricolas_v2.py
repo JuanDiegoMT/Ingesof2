@@ -92,8 +92,10 @@ class PruebasVentasAgricolasV2(unittest.TestCase):
                 "currency_id":self.cop_id,"sale_date":"2026-12-01",
                 "items":[{"harvest_id":self.harvest_id,"quantity_kg":3,"unit_price":5000}]})
             self.assertEqual(status,409,over)
-            status,updated=self.request("PATCH",f"/api/v2/sales/{sale_id}",token,{"status":"paid"})
-            self.assertEqual(status,200,updated);self.assertEqual(updated["status"],"paid")
+            status,updated=self.request("PATCH",f"/api/v2/sales/{sale_id}",token,{"sale_date":"2026-12-02"})
+            self.assertEqual(status,200,updated);self.assertEqual(updated["status"],"registered")
+            status,invalid=self.request("PATCH",f"/api/v2/sales/{sale_id}",token,{"status":"paid"})
+            self.assertEqual(status,400,invalid)
             status,deleted=self.request("DELETE",f"/api/v2/sales/{sale_id}",token)
             self.assertEqual(status,200,deleted)
         finally:
