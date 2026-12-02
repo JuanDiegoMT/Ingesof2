@@ -498,3 +498,47 @@ class OperacionesAgricolas:
                 "profit":single_currency["profit"] if single_currency else None,
                 "currency_code":single_currency["currency_code"] if single_currency else None,
                 "totals_by_currency":by_currency}
+
+    def rentabilidad_cultivos(self, user_id, farm_id):
+        """Rentabilidad por ciclo, conservando cada moneda como una fila separada."""
+        farm_id = _id(farm_id, "farm_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",
+                (user_id, farm_id),
+            )
+            if cur.fetchone() is None:
+                _error(404, "finca_no_encontrada", "La finca solicitada no existe.")
+            cur.execute("""
+                SELECT cc.crop_cycle_id, p.plot_id, p.plot_code,
+                       c.crop_id, c.common_name, v.variety_id, v.variety_name,
+                       cc.planting_date, cc.expected_harvest_date,
+                       cc.planted_area_hectares, cc.expected_yield_kg,
+                       pr.produccion_neta_kg,
+                       CASE WHEN cc.expected_yield_kg > 0
+                            THEN round(100 * pr.produccion_neta_kg
+                                       / cc.expected_yield_kg, 2)
+                            ELSE NULL END AS cumplimiento_rendimiento_pct,
+                       pr.ingreso_ventas, pr.egreso_asignado, pr.utilidad,
+                       pr.costo_por_kg, pr.currency_id, pr.currency_code
+                FROM farm.farm_members fm
+                JOIN farm.plots p ON p.farm_id=fm.farm_id
+                JOIN crop.crop_cycles cc ON cc.plot_id=p.plot_id
+                JOIN crop.crop_varieties v ON v.variety_id=cc.variety_id
+                JOIN crop.crops c ON c.crop_id=v.crop_id
+                LEFT JOIN fin.vw_crop_profitability pr
+                       ON pr.crop_cycle_id=cc.crop_cycle_id
+                WHERE fm.user_id=%s AND fm.farm_id=%s
+                ORDER BY cc.crop_cycle_id, pr.currency_code NULLS FIRST
+            """, (user_id, farm_id))
+            keys = (
+                "crop_cycle_id", "plot_id", "plot_code", "crop_id", "crop_name",
+                "variety_id", "variety_name", "planting_date",
+                "expected_harvest_date", "planted_area_hectares",
+                "expected_yield_kg", "actual_net_yield_kg",
+                "yield_target_completion_pct", "sales_revenue",
+                "allocated_expenses", "profit", "cost_per_kg",
+                "currency_id", "currency_code",
+            )
+            items = [_as_dict(row, keys) for row in cur.fetchall()]
+        return {"farm_id": farm_id, "items": items}
