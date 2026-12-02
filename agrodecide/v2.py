@@ -24,12 +24,15 @@ from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
 
 
-FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|financial-summary|crop-profitability))?$")
+FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|customers|financial-summary|crop-profitability))?$")
 CROP_VARIETIES_ROUTE = re.compile(r"^/api/v2/crops/([1-9][0-9]*)/varieties$")
 CYCLE_ROUTE = re.compile(r"^/api/v2/crop-cycles/([1-9][0-9]*)(?:/(harvests))?$")
 HARVEST_ROUTE = re.compile(r"^/api/v2/harvests/([1-9][0-9]*)$")
 TRANSACTION_ROUTE = re.compile(r"^/api/v2/transactions/([1-9][0-9]*)$")
 SALE_ROUTE = re.compile(r"^/api/v2/sales/([1-9][0-9]*)$")
+CUSTOMER_ROUTE = re.compile(r"^/api/v2/customers/([1-9][0-9]*)$")
+SALE_PAYMENTS_ROUTE = re.compile(r"^/api/v2/sales/([1-9][0-9]*)/payments$")
+PAYMENT_ROUTE = re.compile(r"^/api/v2/payments/([1-9][0-9]*)$")
 CROP_ROUTE = re.compile(r"^/api/v2/crops$")
 FINANCIAL_CATEGORIES_ROUTE = "/api/v2/financial-categories"
 INVENTORY_PRODUCTS_ROUTE = "/api/v2/inventory/products"
@@ -332,6 +335,16 @@ class ControladorAgricolaHTTP:
                             user["user_id"], farm_id, self._json_body(env)
                         )
                         return self._response(start_response, 201, result)
+                if resource == "customers":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_clientes(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_cliente(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
                 if resource == "financial-summary" and method == "GET":
                     return self._response(start_response, 200,
                         self.operaciones.resumen_financiero(user["user_id"], farm_id))
@@ -380,6 +393,38 @@ class ControladorAgricolaHTTP:
                 if method == "DELETE":
                     return self._response(start_response, 200,
                         self.operaciones.eliminar_cosecha(user["user_id"], harvest_id))
+
+            match = SALE_PAYMENTS_ROUTE.fullmatch(path)
+            if match:
+                sale_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.listar_pagos(user["user_id"], sale_id))
+                if method == "POST":
+                    result = self.operaciones.registrar_pago(
+                        user["user_id"], sale_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 201, result)
+
+            match = CUSTOMER_ROUTE.fullmatch(path)
+            if match:
+                customer_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_cliente(user["user_id"], customer_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_cliente(
+                        user["user_id"], customer_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_cliente(user["user_id"], customer_id))
+
+            match = PAYMENT_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                return self._response(start_response, 200,
+                    self.operaciones.obtener_pago(user["user_id"], int(match.group(1))))
 
             match = SALE_ROUTE.fullmatch(path)
             if match:
