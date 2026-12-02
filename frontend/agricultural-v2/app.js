@@ -146,6 +146,14 @@
       const data=await api(base+"/sensors"), items=data.items||[];
       $("module-content").innerHTML="<h3>Dispositivos instalados</h3>"+renderTable(["Dispositivo","Sensor","Tipo","Parcela","Profundidad","Humedad","Temperatura","pH","Última lectura"],items.map(s=>[s.device_name||s.device_code,s.sensor_serial||("Sensor "+s.sensor_id),s.sensor_type,s.plot_code,s.depth_cm==null?"—":s.depth_cm+" cm",s.soil_moisture_vwc_pct==null?"—":s.soil_moisture_vwc_pct+" %",s.soil_temperature_c==null?"—":s.soil_temperature_c+" °C",s.soil_ph_calibrated??"—",fmtDate(s.last_observed_at)]));
       if(!items.length) $("module-content").innerHTML+='<p class="empty-state">No hay sensores desplegados en esta finca.</p>';
+      else {
+        const histories=await Promise.all(items.map(async s=>({sensor:s,items:(await api(base+"/sensors/"+s.sensor_id+"/observations?limit=100")).items||[]})));
+        $("module-content").innerHTML+="<h3>Histórico de telemetría</h3>"+histories.map(h=>{
+          const moisture=h.items.filter(x=>x.soil_moisture_vwc_pct!=null).slice().reverse().map(x=>({label:fmtDate(x.observed_at),value:Number(x.soil_moisture_vwc_pct)}));
+          const temperature=h.items.filter(x=>x.soil_temperature_c!=null).slice().reverse().map(x=>({label:fmtDate(x.observed_at),value:Number(x.soil_temperature_c)}));
+          return "<section class='panel'><h4>"+esc(h.sensor.device_name||h.sensor.device_code)+" · "+esc(h.sensor.sensor_type)+"</h4><p class='muted'>Humedad del suelo (%)</p>"+renderLineChart(moisture,"Humedad","%")+"<p class='muted'>Temperatura del suelo (°C)</p>"+renderLineChart(temperature,"Temperatura","°C")+"</section>";
+        }).join("");
+      }
       return;
     }
     if(view==="market") {
@@ -156,7 +164,7 @@
     }
     if(view==="activities") {
       const [events,tasks]=await Promise.all([api(base+"/activities"),api(base+"/tasks")]);
-      $("module-content").innerHTML="<h3>Eventos registrados</h3>"+renderTable(["Fecha","Tipo","Parcela","Descripción"],(events.items||[]).map(x=>[fmtDate(x.occurred_at||x.event_date),x.event_type_name||x.event_type,x.plot_name||x.plot_id,x.description]))+"<h3>Tareas</h3>"+renderTable(["Tarea","Estado","Prioridad","Fecha límite"],(tasks.items||[]).map(x=>[x.title||x.task_name,x.status_name||x.status,x.priority,fmtDate(x.due_date)]));
+      $("module-content").innerHTML="<h3>Eventos registrados</h3>"+renderTable(["Fecha","Tipo","Parcela","Descripción"],(events.items||[]).map(x=>[fmtDate(x.start_datetime),x.event_type_name,x.plot_name||x.plot_id,x.notes]))+"<h3>Tareas</h3>"+renderTable(["Tarea","Estado","Prioridad","Fecha límite"],(tasks.items||[]).map(x=>[x.description,x.status_name||"—",x.assigned_user_id||"—",fmtDate(x.scheduled_at)]));
       return;
     }
     if(view==="inventory") {
@@ -166,15 +174,10 @@
     }
     if(view==="sales") {
       const [sales,customers]=await Promise.all([api(base+"/sales"),api(base+"/customers")]);
-      $("module-content").innerHTML="<h3>Ventas</h3>"+renderTable(["Fecha","Cliente","Estado","Moneda","Total"],(sales.items||[]).map(x=>[fmtDate(x.sale_date),x.customer_name||"Venta directa",x.status,x.currency_code,money(x.total_amount,x.currency_code)]))+"<h3>Clientes</h3>"+renderTable(["Cliente","Contacto","Ventas"],(customers.items||[]).map(x=>[x.customer_name,x.contact_information,x.sales_count]));
+      $("module-content").innerHTML="<h3>Ventas</h3>"+renderTable(["Fecha","Cliente","Estado","Moneda","Total"],(sales.items||[]).map(x=>[fmtDate(x.sale_date),x.customer_name||"Venta directa",x.status,x.currency_code,money(x.total,x.currency_code)]))+"<h3>Clientes</h3>"+renderTable(["Cliente","Contacto","Ventas"],(customers.items||[]).map(x=>[x.customer_name,x.contact_information,x.sales_count]));
       return;
     }
-    const notes={
-      activities:"La API v2 dispone de endpoints para actividades y tareas. La vista de consulta completa se implementará en la siguiente iteración.",
-      inventory:"La API v2 dispone de endpoints para productos, bodegas, existencias y movimientos. La vista de consulta completa se implementará en la siguiente iteración.",
-      sales:"La API v2 dispone de endpoints para ventas, clientes y pagos. La vista de consulta completa se implementará en la siguiente iteración."
-    };
-    $("module-content").innerHTML='<p class="empty-state">'+esc(notes[view])+'</p>';
+    $("module-content").innerHTML='<p class="empty-state">No hay datos disponibles para este módulo.</p>';
   }
   // El token agrícola nunca se persiste en almacenamiento del navegador.
   showApp();$("app-shell").hidden=true;$("login-screen").hidden=false;
