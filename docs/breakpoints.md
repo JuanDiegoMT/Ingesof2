@@ -82,28 +82,46 @@ Observación: con `profundidad_cm = -1`, `desde_json` lanza `ErrorAPI(400,
 continuar, `repositorio.guardar.assert_not_called()` pasa. Esto confirma, paso a
 paso, la regla "no se guarda nada si una validación falla".
 
-## Hallazgo documentado
+## Hallazgo
 
-- **Defecto observado durante la depuración (Flujo 3, breakpoint #10):** cuando
-  el backend respondía 403, el cliente sí lanzaba `ApiError`, pero una pantalla
-  que no definía el callback `onSinPermiso` dejaba al usuario sin ningún mensaje
-  visible; el error quedaba solo en consola. El breakpoint mostró que
-  `this.onSinPermiso` era `null` y la rama no se ejecutaba.
-- **Corrección:** asegurar que el `HttpClient` se construya siempre con
-  `onSinPermiso` y que, en su ausencia, el `ApiError` relanzado llegue al estado
-  `error` de la vista (helper `estadoError`) para que el mensaje sea visible.
-- **Commit:** `fix(cliente): mostrar mensaje visible cuando el backend responde 403`
-  (rama `depuracion-docs`).
-- **Prueba que lo evita en el futuro:** la prueba de integración del cliente
-  *"una respuesta 401 lanza ApiError y dispara onNoAutenticado"*
-  (`frontend/tests/api.test.js`) cubre el patrón de callbacks de
-  autenticación/autorización; se recomienda replicarla para 403 con un
-  `onSinPermiso` espía que verifique que el mensaje se propaga. En el backend, la
-  prueba `test_401_403_y_endpoints_exclusivos` (`tests/test_api.py`) ya fija el
-  contrato: un agricultor que hace POST recibe 403 con cuerpo
-  `{error:{codigo,mensaje}}`.
+**Defecto.** Al pulsar **Ver** sobre un sensor que ya no existe (otra sesión lo
+había eliminado) o con el servidor caído, la interfaz no mostraba nada: ni el
+detalle ni un mensaje de error.
 
-> Nota: el nombre del commit del hallazgo debe corresponder a un commit real de
-> la rama. Si el equipo decide no introducir el defecto de forma artificial,
-> reemplacen este hallazgo por uno encontrado realmente durante la sesión de
-> depuración y actualicen el hash/commit.
+**Cómo se encontró.** Sesión de depuración en Chrome DevTools sobre el código
+anterior (`frontend/js/app.js`, commit `a30db0d`):
+
+1. Como administrador se creó el sensor "Sonda debug" y, desde otra ventana, se eliminó.
+2. En la primera ventana, sin recargar, se pulsó **Ver**.
+3. Breakpoint en la línea 143, dentro del `catch` del botón Ver
+   (`if (e.status === 403) mostrarSinPermiso();`), con las expresiones
+   `e.status` y `e.message` en *Watch*.
+
+| Expresión | Valor esperado | Valor observado |
+|---|---|---|
+| `e.status` | 403 o un error manejado | `404` |
+| `e.message` | Mensaje visible para el usuario | `"El recurso solicitado no existe."` |
+| Pantalla tras *Step Over* (F10) | Mensaje de error | Sin cambios: el depurador salta a la línea 145 y no se muestra nada |
+
+La condición del `catch` solo atendía el 403, así que cualquier otro error (404,
+falta de conexión) se descartaba en silencio. Además, el detalle se mostraba con
+`alert()`, sin estados de cargando ni de error.
+
+![Hallazgo: depurador detenido en app.js:143 con e.status = 404](evidencias/depuracion/hallazgo-antes.png)
+
+**Corrección.**
+- `HASH_02` `feat(cliente): estados de detalle y de formulario en SensoresViewModel`:
+  `verDetalle(id)` guarda el resultado en `estadoDetalle` y ningún error se descarta.
+- `HASH_04` `fix(cliente): detalle en panel con cargando/vacío/error/éxito y estados del formulario de crear`:
+  panel de detalle en lugar de `alert()`.
+
+Tras la corrección, el mismo escenario muestra *"El sensor no existe o ya fue
+eliminado (404)."* en el panel de detalle.
+
+![Hallazgo corregido: el panel muestra el error 404](evidencias/depuracion/hallazgo-despues.png)
+
+**Prueba que evita que vuelva.** `HASH_03`
+`test(cliente): pruebas del detalle y del formulario; regresión del error descartado al ver un sensor`:
+`ver el detalle de un sensor inexistente (404) deja el detalle en 'error' con mensaje`
+y `ver el detalle sin conexión con el servidor deja el detalle en 'error'`
+(`frontend/tests/detalle.test.js`).
