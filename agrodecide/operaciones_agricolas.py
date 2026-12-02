@@ -546,6 +546,12 @@ class OperacionesAgricolas:
     def listar_ventas(self, user_id, farm_id):
         farm_id = _id(farm_id, "farm_id")
         with self._conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",
+                (user_id, farm_id),
+            )
+            if cur.fetchone() is None:
+                _error(404, "finca_no_encontrada", "La finca solicitada no existe o no es accesible.")
             cur.execute("""
                 SELECT s.sale_id,s.farm_id,s.customer_id,c.customer_name,
                        s.currency_id,cu.currency_code,s.sale_date,s.status,
