@@ -38,8 +38,10 @@ def _timestamp(value, field, nullable=True):
         _error(400, "fecha_invalida", f"{field} debe ser una fecha ISO-8601.")
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        _error(400, "fecha_invalida", f"{field} debe ser una fecha ISO-8601.")
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError
+    except (ValueError, OverflowError):
+        _error(400, "fecha_invalida", f"{field} debe ser ISO-8601 con zona horaria.")
     return parsed
 
 
