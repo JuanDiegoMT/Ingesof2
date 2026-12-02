@@ -20,6 +20,7 @@ from .dominio import ErrorAPI
 from .identidad_agricola import IdentidadAgricola, TokensAgricolas
 from .seguridad import crear_hash_argon2
 from .operaciones_agricolas import OperacionesAgricolas
+from .inventario_agricola import InventarioAgricola
 
 
 FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|financial-summary))?$")
@@ -29,6 +30,11 @@ HARVEST_ROUTE = re.compile(r"^/api/v2/harvests/([1-9][0-9]*)$")
 TRANSACTION_ROUTE = re.compile(r"^/api/v2/transactions/([1-9][0-9]*)$")
 CROP_ROUTE = re.compile(r"^/api/v2/crops$")
 FINANCIAL_CATEGORIES_ROUTE = "/api/v2/financial-categories"
+INVENTORY_PRODUCTS_ROUTE = "/api/v2/inventory/products"
+INVENTORY_CATEGORIES_ROUTE = "/api/v2/inventory/categories"
+INVENTORY_MOVEMENT_TYPES_ROUTE = "/api/v2/inventory/movement-types"
+INVENTORY_FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/(warehouses|inventory/stock)$")
+INVENTORY_MOVEMENTS_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/warehouses/([1-9][0-9]*)/movements(?:/([1-9][0-9]*))?$")
 MAX_BODY = 16_384
 
 
@@ -37,6 +43,7 @@ class ControladorAgricolaHTTP:
         self.identidad = identidad
         self.database_dsn = database_dsn
         self.operaciones = OperacionesAgricolas(database_dsn)
+        self.inventario = InventarioAgricola(database_dsn)
 
     @staticmethod
     def _json_body(env):
@@ -167,6 +174,51 @@ class ControladorAgricolaHTTP:
                 return self._response(start_response, 200, {
                     "items": self.operaciones.categorias_financeiras()
                 })
+
+            if path == INVENTORY_PRODUCTS_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.productos()})
+            if path == INVENTORY_CATEGORIES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.categorias()})
+            if path == INVENTORY_MOVEMENT_TYPES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {"items": self.inventario.tipos_movimiento()})
+
+            match = INVENTORY_FARM_ROUTE.fullmatch(path)
+            if match:
+                farm_id, resource = int(match.group(1)), match.group(2)
+                if resource == "warehouses":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.inventario.bodegas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.inventario.crear_bodega(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "inventory/stock" and method == "GET":
+                    return self._response(start_response, 200, {
+                        "items": self.inventario.stock(user["user_id"], farm_id)
+                    })
+
+            match = INVENTORY_MOVEMENTS_ROUTE.fullmatch(path)
+            if match:
+                farm_id, warehouse_id, movement_id = map(
+                    lambda value: int(value) if value is not None else None, match.groups()
+                )
+                if movement_id is not None and method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.inventario.eliminar_movimiento(
+                            user["user_id"], farm_id, warehouse_id, movement_id
+                        ))
+                if movement_id is None and method == "GET":
+                    return self._response(start_response, 200, {
+                        "items": self.inventario.movimientos(user["user_id"], farm_id, warehouse_id)
+                    })
+                if movement_id is None and method == "POST":
+                    result = self.inventario.crear_movimiento(
+                        user["user_id"], farm_id, warehouse_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 201, result)
 
             match = FARM_ROUTE.fullmatch(path)
             if match:
