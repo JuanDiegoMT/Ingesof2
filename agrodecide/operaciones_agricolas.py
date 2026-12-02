@@ -330,15 +330,25 @@ class OperacionesAgricolas:
             cur.execute("""
                 SELECT t.transaction_id,t.farm_id,t.category_id,fc.category_name,fc.category_type,
                        t.currency_id,cu.currency_code,t.transaction_date,t.amount,
-                       t.description,t.reference_number,t.created_at
+                       t.description,t.reference_number,t.created_at,
+                       COALESCE(a.allocations, '[]'::json) AS allocations
                 FROM farm.farm_members fm
                 JOIN fin.financial_transactions t ON t.farm_id=fm.farm_id
                 JOIN fin.financial_categories fc ON fc.category_id=t.category_id
                 JOIN fin.currencies cu ON cu.currency_id=t.currency_id
+                LEFT JOIN (
+                    SELECT ta.transaction_id,
+                           json_agg(json_build_object(
+                               'crop_cycle_id', ta.crop_cycle_id,
+                               'allocated_amount', ta.allocated_amount
+                           ) ORDER BY ta.allocation_id) AS allocations
+                    FROM fin.transaction_allocations ta
+                    GROUP BY ta.transaction_id
+                ) a ON a.transaction_id=t.transaction_id
                 WHERE fm.user_id=%s AND fm.farm_id=%s
                 ORDER BY t.transaction_date DESC,t.transaction_id DESC
             """, (user_id, farm_id))
-            keys=("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at")
+            keys=("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at","allocations")
             return [_as_dict(r,keys) for r in cur.fetchall()]
 
     def crear_transaccion(self, user_id, farm_id, data):
@@ -397,17 +407,27 @@ class OperacionesAgricolas:
             cur.execute("""
                 SELECT t.transaction_id,t.farm_id,t.category_id,fc.category_name,fc.category_type,
                        t.currency_id,cu.currency_code,t.transaction_date,t.amount,
-                       t.description,t.reference_number,t.created_at
+                       t.description,t.reference_number,t.created_at,
+                       COALESCE(a.allocations, '[]'::json) AS allocations
                 FROM fin.financial_transactions t
                 JOIN farm.farm_members fm ON fm.farm_id=t.farm_id AND fm.user_id=%s
                 JOIN fin.financial_categories fc ON fc.category_id=t.category_id
                 JOIN fin.currencies cu ON cu.currency_id=t.currency_id
+                LEFT JOIN (
+                    SELECT ta.transaction_id,
+                           json_agg(json_build_object(
+                               'crop_cycle_id', ta.crop_cycle_id,
+                               'allocated_amount', ta.allocated_amount
+                           ) ORDER BY ta.allocation_id) AS allocations
+                    FROM fin.transaction_allocations ta
+                    GROUP BY ta.transaction_id
+                ) a ON a.transaction_id=t.transaction_id
                 WHERE t.transaction_id=%s
             """, (user_id,transaction_id))
             row=cur.fetchone()
         if row is None:
             _error(404, "transaccion_no_encontrada", "La transacción no existe o no es accesible.")
-        return _as_dict(row,("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at"))
+        return _as_dict(row,("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at","allocations"))
 
     def actualizar_transaccion(self, user_id, transaction_id, data):
         current=self.obtener_transaccion(user_id,transaction_id)
