@@ -163,6 +163,7 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
             "category_id": self.expense_category_id, "currency_id": self.cop_id,
             "transaction_date": "2026-11-30", "amount": 25000,
             "description": "Gasto temporal de prueba", "reference_number": "TEST-V2-001",
+            "crop_cycle_id": self._cycle_id_for_test(farm_id), "allocated_amount": 5000,
         })
         self.assertEqual(status, 201, created)
         transaction_id = created["transaction_id"]
