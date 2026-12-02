@@ -21,6 +21,7 @@ from .identidad_agricola import IdentidadAgricola, TokensAgricolas
 from .seguridad import crear_hash_argon2
 from .operaciones_agricolas import OperacionesAgricolas
 from .inventario_agricola import InventarioAgricola
+from .actividades_agricolas import ActividadesAgricolas
 
 
 FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|financial-summary))?$")
@@ -35,6 +36,11 @@ INVENTORY_CATEGORIES_ROUTE = "/api/v2/inventory/categories"
 INVENTORY_MOVEMENT_TYPES_ROUTE = "/api/v2/inventory/movement-types"
 INVENTORY_FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/(warehouses|inventory/stock)$")
 INVENTORY_MOVEMENTS_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/warehouses/([1-9][0-9]*)/movements(?:/([1-9][0-9]*))?$")
+ACTIVITY_FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/(activities|tasks)$")
+ACTIVITY_ROUTE = re.compile(r"^/api/v2/activities/([1-9][0-9]*)$")
+TASK_ROUTE = re.compile(r"^/api/v2/tasks/([1-9][0-9]*)$")
+ACTIVITY_TYPES_ROUTE = "/api/v2/activity-types"
+TASK_STATUSES_ROUTE = "/api/v2/task-statuses"
 MAX_BODY = 16_384
 
 
@@ -44,6 +50,7 @@ class ControladorAgricolaHTTP:
         self.database_dsn = database_dsn
         self.operaciones = OperacionesAgricolas(database_dsn)
         self.inventario = InventarioAgricola(database_dsn)
+        self.actividades = ActividadesAgricolas(database_dsn)
 
     @staticmethod
     def _json_body(env):
@@ -174,6 +181,69 @@ class ControladorAgricolaHTTP:
                 return self._response(start_response, 200, {
                     "items": self.operaciones.categorias_financeiras()
                 })
+
+            if path == ACTIVITY_TYPES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.actividades.tipos_evento()
+                })
+            if path == TASK_STATUSES_ROUTE and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self.actividades.estados_tarea()
+                })
+
+            match = ACTIVITY_FARM_ROUTE.fullmatch(path)
+            if match:
+                farm_id, resource = int(match.group(1)), match.group(2)
+                if resource == "activities":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.actividades.listar_eventos(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.actividades.crear_evento(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+                if resource == "tasks":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.actividades.listar_tareas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.actividades.crear_tarea(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
+
+            match = ACTIVITY_ROUTE.fullmatch(path)
+            if match:
+                event_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.actividades.obtener_evento(user["user_id"], event_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.actividades.actualizar_evento(
+                        user["user_id"], event_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.actividades.eliminar_evento(user["user_id"], event_id))
+
+            match = TASK_ROUTE.fullmatch(path)
+            if match:
+                task_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.actividades.obtener_tarea(user["user_id"], task_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.actividades.actualizar_tarea(
+                        user["user_id"], task_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.actividades.eliminar_tarea(user["user_id"], task_id))
 
             if path == INVENTORY_PRODUCTS_ROUTE and method == "GET":
                 return self._response(start_response, 200, {"items": self.inventario.productos()})
