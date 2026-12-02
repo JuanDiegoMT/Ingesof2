@@ -653,6 +653,7 @@ class OperacionesAgricolas:
                 SELECT s.sale_id,s.farm_id,s.customer_id,c.customer_name,
                        s.currency_id,cu.currency_code,s.sale_date,s.status,
                        COALESCE(SUM(si.quantity_kg*si.unit_price),0) AS total,
+                       COALESCE((SELECT SUM(sp.amount) FROM fin.sale_payments sp WHERE sp.sale_id=s.sale_id),0) AS paid_total,
                        COALESCE(json_agg(json_build_object(
                            'sale_item_id',si.sale_item_id,'harvest_id',si.harvest_id,
                            'quantity_kg',si.quantity_kg,'unit_price',si.unit_price
