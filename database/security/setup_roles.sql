@@ -40,6 +40,9 @@ BEGIN
               JOIN pg_namespace n ON n.oid = c.relnamespace
              WHERE n.nspname = s.nspname
                AND c.relkind IN ('r','p','v','m','S')
+             ORDER BY CASE WHEN c.relkind IN ('r','p') THEN 1
+                           WHEN c.relkind IN ('v','m') THEN 2
+                           ELSE 3 END
         LOOP
             IF o.relkind IN ('r','p') THEN
                 EXECUTE format('ALTER TABLE %I.%I OWNER TO agro_migrator', s.nspname, o.relname);
