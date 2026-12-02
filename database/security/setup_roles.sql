@@ -19,6 +19,22 @@ GRANT CONNECT, CREATE ON DATABASE agrodecide TO agro_migrator;
 GRANT USAGE, CREATE ON SCHEMA public TO agro_migrator;
 GRANT CONNECT ON DATABASE agrodecide TO agro;
 
+-- Also supports a fresh database before the first Alembic upgrade.
+CREATE SCHEMA IF NOT EXISTS iam;
+CREATE SCHEMA IF NOT EXISTS farm;
+CREATE SCHEMA IF NOT EXISTS crop;
+CREATE SCHEMA IF NOT EXISTS monitor;
+CREATE SCHEMA IF NOT EXISTS env;
+CREATE SCHEMA IF NOT EXISTS iot;
+CREATE SCHEMA IF NOT EXISTS calib;
+CREATE SCHEMA IF NOT EXISTS ops;
+CREATE SCHEMA IF NOT EXISTS fin;
+CREATE SCHEMA IF NOT EXISTS inv;
+CREATE SCHEMA IF NOT EXISTS ai;
+CREATE SCHEMA IF NOT EXISTS sync;
+CREATE SCHEMA IF NOT EXISTS dq;
+CREATE SCHEMA IF NOT EXISTS prototipo;
+
 -- The migration role owns application schemas and all their existing objects.
 DO $$
 DECLARE
