@@ -1,0 +1,472 @@
+"""Servicios transaccionales de cultivos, cosechas y finanzas para AgroDecide v2.
+
+Todas las operaciones de finca comprueban pertenencia en la misma consulta
+que lee o modifica el recurso. No crea tablas ni altera el esquema existente.
+"""
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+import psycopg
+from psycopg import errors
+
+from .dominio import ErrorAPI
+
+
+def _error(estado, codigo, mensaje):
+    raise ErrorAPI(estado, codigo, mensaje)
+
+
+def _id(value, field):
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        _error(400, "entrada_invalida", f"{field} debe ser un entero positivo.")
+    return value
+
+
+def _text(value, field, max_length, nullable=False):
+    if value is None and nullable:
+        return None
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > max_length:
+        _error(400, "entrada_invalida", f"{field} debe contener entre 1 y {max_length} caracteres.")
+    return value.strip()
+
+
+def _date(value, field, nullable=False):
+    if value is None and nullable:
+        return None
+    if not isinstance(value, str):
+        _error(400, "entrada_invalida", f"{field} debe usar formato YYYY-MM-DD.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        _error(400, "entrada_invalida", f"{field} debe usar una fecha válida YYYY-MM-DD.")
+
+
+def _decimal(value, field, minimum, maximum=None, nullable=False):
+    if value is None and nullable:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        _error(400, "entrada_invalida", f"{field} debe ser un número.")
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        _error(400, "entrada_invalida", f"{field} debe ser un número.")
+    if not number.is_finite() or number < Decimal(str(minimum)):
+        _error(400, "entrada_invalida", f"{field} debe ser mayor o igual a {minimum}.")
+    if maximum is not None and number > Decimal(str(maximum)):
+        _error(400, "entrada_invalida", f"{field} no puede superar {maximum}.")
+    return number
+
+
+def _object(data, required, optional=()):
+    if not isinstance(data, dict) or not set(required).issubset(data) or set(data) - set(required) - set(optional):
+        fields = ", ".join(sorted(required))
+        _error(400, "entrada_invalida", f"Campos requeridos: {fields}. No se admiten campos desconocidos.")
+
+
+def _as_dict(row, keys):
+    return dict(zip(keys, row))
+
+
+class OperacionesAgricolas:
+    def __init__(self, database_dsn):
+        self._dsn = database_dsn
+
+    def _conn(self):
+        return psycopg.connect(self._dsn)
+
+    def cultivos(self):
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT c.crop_id, c.common_name, c.scientific_name, c.description,
+                       count(v.variety_id)::int AS variety_count
+                FROM crop.crops c
+                LEFT JOIN crop.crop_varieties v ON v.crop_id = c.crop_id
+                GROUP BY c.crop_id
+                ORDER BY c.common_name, c.crop_id
+            """)
+            return [_as_dict(r, ("crop_id", "common_name", "scientific_name", "description", "variety_count"))
+                    for r in cur.fetchall()]
+
+    def variedades(self, crop_id):
+        crop_id = _id(crop_id, "crop_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM crop.crops WHERE crop_id=%s", (crop_id,))
+            if cur.fetchone() is None:
+                _error(404, "cultivo_no_encontrado", "El cultivo solicitado no existe.")
+            cur.execute("""
+                SELECT variety_id, crop_id, variety_name, description
+                FROM crop.crop_varieties WHERE crop_id=%s
+                ORDER BY variety_name, variety_id
+            """, (crop_id,))
+            return [_as_dict(r, ("variety_id", "crop_id", "variety_name", "description"))
+                    for r in cur.fetchall()]
+
+    def listar_ciclos(self, user_id, farm_id):
+        farm_id = _id(farm_id, "farm_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT cc.crop_cycle_id, p.plot_id, p.plot_code, c.crop_id,
+                       c.common_name, v.variety_id, v.variety_name,
+                       cc.planting_date, cc.expected_harvest_date, cc.actual_end_date,
+                       cc.planted_area_hectares, cc.initial_plant_count,
+                       cc.expected_yield_kg, st.status_name
+                FROM farm.farm_members fm
+                JOIN farm.plots p ON p.farm_id=fm.farm_id
+                JOIN crop.crop_cycles cc ON cc.plot_id=p.plot_id
+                JOIN crop.crop_varieties v ON v.variety_id=cc.variety_id
+                JOIN crop.crops c ON c.crop_id=v.crop_id
+                LEFT JOIN crop.crop_cycle_statuses st ON st.status_id=cc.status_id
+                WHERE fm.user_id=%s AND fm.farm_id=%s
+                ORDER BY cc.crop_cycle_id
+            """, (user_id, farm_id))
+            keys = ("crop_cycle_id", "plot_id", "plot_code", "crop_id", "crop_name",
+                    "variety_id", "variety_name", "planting_date", "expected_harvest_date",
+                    "actual_end_date", "planted_area_hectares", "initial_plant_count",
+                    "expected_yield_kg", "status")
+            return [_as_dict(r, keys) for r in cur.fetchall()]
+
+    def crear_ciclo(self, user_id, farm_id, data):
+        farm_id = _id(farm_id, "farm_id")
+        _object(data, ("plot_id", "variety_id", "planting_date"),
+                ("expected_harvest_date", "planted_area_hectares", "initial_plant_count",
+                 "expected_yield_kg", "status_id"))
+        plot_id = _id(data["plot_id"], "plot_id")
+        variety_id = _id(data["variety_id"], "variety_id")
+        planting = _date(data["planting_date"], "planting_date")
+        expected = _date(data.get("expected_harvest_date"), "expected_harvest_date", True)
+        if expected and expected < planting:
+            _error(400, "fechas_inconsistentes", "La cosecha esperada no puede preceder a la siembra.")
+        area = _decimal(data.get("planted_area_hectares"), "planted_area_hectares", "0.0001", nullable=True)
+        plants = data.get("initial_plant_count")
+        if plants is not None and (type(plants) is not int or plants < 0):
+            _error(400, "entrada_invalida", "initial_plant_count debe ser un entero no negativo.")
+        yield_kg = _decimal(data.get("expected_yield_kg"), "expected_yield_kg", 0, nullable=True)
+        status_id = data.get("status_id")
+        if status_id is not None:
+            status_id = _id(status_id, "status_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT 1 FROM farm.farm_members fm
+                JOIN farm.plots p ON p.farm_id=fm.farm_id
+                WHERE fm.user_id=%s AND fm.farm_id=%s AND p.plot_id=%s
+            """, (user_id, farm_id, plot_id))
+            if cur.fetchone() is None:
+                _error(404, "parcela_no_encontrada", "La parcela no pertenece a una finca accesible.")
+            cur.execute("SELECT 1 FROM crop.crop_varieties WHERE variety_id=%s", (variety_id,))
+            if cur.fetchone() is None:
+                _error(404, "variedad_no_encontrada", "La variedad solicitada no existe.")
+            if status_id is not None:
+                cur.execute("SELECT 1 FROM crop.crop_cycle_statuses WHERE status_id=%s", (status_id,))
+                if cur.fetchone() is None:
+                    _error(400, "estado_invalido", "El estado de ciclo indicado no existe.")
+            cur.execute("""
+                INSERT INTO crop.crop_cycles
+                    (plot_id,variety_id,planting_date,expected_harvest_date,
+                     planted_area_hectares,initial_plant_count,expected_yield_kg,status_id)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING crop_cycle_id
+            """, (plot_id, variety_id, planting, expected, area, plants, yield_kg, status_id))
+            cycle_id = cur.fetchone()[0]
+        return self.obtener_ciclo(user_id, cycle_id)
+
+    def obtener_ciclo(self, user_id, cycle_id):
+        cycle_id = _id(cycle_id, "crop_cycle_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT cc.crop_cycle_id, p.farm_id, p.plot_id, p.plot_code,
+                       c.crop_id, c.common_name, v.variety_id, v.variety_name,
+                       cc.planting_date, cc.expected_harvest_date, cc.actual_end_date,
+                       cc.planted_area_hectares, cc.initial_plant_count,
+                       cc.expected_yield_kg, st.status_name
+                FROM crop.crop_cycles cc
+                JOIN farm.plots p ON p.plot_id=cc.plot_id
+                JOIN farm.farm_members fm ON fm.farm_id=p.farm_id AND fm.user_id=%s
+                JOIN crop.crop_varieties v ON v.variety_id=cc.variety_id
+                JOIN crop.crops c ON c.crop_id=v.crop_id
+                LEFT JOIN crop.crop_cycle_statuses st ON st.status_id=cc.status_id
+                WHERE cc.crop_cycle_id=%s
+            """, (user_id, cycle_id))
+            row = cur.fetchone()
+        if row is None:
+            _error(404, "ciclo_no_encontrado", "El ciclo de cultivo no existe o no es accesible.")
+        return _as_dict(row, ("crop_cycle_id", "farm_id", "plot_id", "plot_code", "crop_id",
+                              "crop_name", "variety_id", "variety_name", "planting_date",
+                              "expected_harvest_date", "actual_end_date", "planted_area_hectares",
+                              "initial_plant_count", "expected_yield_kg", "status"))
+
+    def actualizar_ciclo(self, user_id, cycle_id, data):
+        cycle = self.obtener_ciclo(user_id, cycle_id)
+        allowed = {"expected_harvest_date", "actual_end_date", "planted_area_hectares",
+                   "initial_plant_count", "expected_yield_kg", "status_id"}
+        if not isinstance(data, dict) or not data or set(data) - allowed:
+            _error(400, "entrada_invalida", "Indique al menos un campo editable válido.")
+        updates, values = [], []
+        if "expected_harvest_date" in data:
+            value = _date(data["expected_harvest_date"], "expected_harvest_date", True)
+            if value and value < cycle["planting_date"]:
+                _error(400, "fechas_inconsistentes", "La cosecha esperada no puede preceder a la siembra.")
+            updates.append("expected_harvest_date=%s"); values.append(value)
+        if "actual_end_date" in data:
+            value = _date(data["actual_end_date"], "actual_end_date", True)
+            if value and value < cycle["planting_date"]:
+                _error(400, "fechas_inconsistentes", "La fecha final no puede preceder a la siembra.")
+            updates.append("actual_end_date=%s"); values.append(value)
+        if "planted_area_hectares" in data:
+            updates.append("planted_area_hectares=%s")
+            values.append(_decimal(data["planted_area_hectares"], "planted_area_hectares", "0.0001", nullable=True))
+        if "initial_plant_count" in data:
+            value = data["initial_plant_count"]
+            if value is not None and (type(value) is not int or value < 0):
+                _error(400, "entrada_invalida", "initial_plant_count debe ser un entero no negativo.")
+            updates.append("initial_plant_count=%s"); values.append(value)
+        if "expected_yield_kg" in data:
+            updates.append("expected_yield_kg=%s")
+            values.append(_decimal(data["expected_yield_kg"], "expected_yield_kg", 0, nullable=True))
+        if "status_id" in data:
+            value = data["status_id"]
+            if value is not None:
+                value = _id(value, "status_id")
+            updates.append("status_id=%s"); values.append(value)
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM crop.crop_cycle_statuses WHERE status_id=%s",
+                        (value,)) if "status_id" in data and value is not None else None
+            if "status_id" in data and value is not None and cur.fetchone() is None:
+                _error(400, "estado_invalido", "El estado de ciclo indicado no existe.")
+            values.append(cycle_id)
+            cur.execute(f"UPDATE crop.crop_cycles SET {', '.join(updates)} WHERE crop_cycle_id=%s", values)
+        return self.obtener_ciclo(user_id, cycle_id)
+
+    def eliminar_ciclo(self, user_id, cycle_id):
+        cycle = self.obtener_ciclo(user_id, cycle_id)
+        with self._conn() as conn, conn.cursor() as cur:
+            try:
+                cur.execute("DELETE FROM crop.crop_cycles WHERE crop_cycle_id=%s", (cycle_id,))
+            except errors.ForeignKeyViolation:
+                _error(409, "ciclo_con_dependencias", "No se puede eliminar el ciclo porque tiene cosechas u otros registros asociados.")
+        return {"deleted": True, "crop_cycle_id": cycle["crop_cycle_id"]}
+
+    def listar_cosechas(self, user_id, cycle_id):
+        cycle = self.obtener_ciclo(user_id, cycle_id)
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT harvest_id,crop_cycle_id,harvest_date,gross_weight_kg,rejected_weight_kg,notes
+                FROM crop.harvests WHERE crop_cycle_id=%s ORDER BY harvest_date,harvest_id
+            """, (cycle["crop_cycle_id"],))
+            return [_as_dict(r, ("harvest_id","crop_cycle_id","harvest_date","gross_weight_kg","rejected_weight_kg","notes"))
+                    for r in cur.fetchall()]
+
+    def crear_cosecha(self, user_id, cycle_id, data):
+        self.obtener_ciclo(user_id, cycle_id)
+        _object(data, ("harvest_date", "gross_weight_kg"), ("rejected_weight_kg", "notes"))
+        harvest_date = _date(data["harvest_date"], "harvest_date")
+        gross = _decimal(data["gross_weight_kg"], "gross_weight_kg", 0)
+        rejected = _decimal(data.get("rejected_weight_kg", 0), "rejected_weight_kg", 0)
+        if rejected > gross:
+            _error(400, "rechazo_excede_cosecha", "El peso rechazado no puede superar el peso bruto.")
+        notes = _text(data["notes"], "notes", 2000, True) if "notes" in data else None
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO crop.harvests(crop_cycle_id,harvest_date,gross_weight_kg,rejected_weight_kg,notes)
+                VALUES(%s,%s,%s,%s,%s) RETURNING harvest_id
+            """, (cycle_id, harvest_date, gross, rejected, notes))
+            harvest_id = cur.fetchone()[0]
+        return self.obtener_cosecha(user_id, harvest_id)
+
+    def obtener_cosecha(self, user_id, harvest_id):
+        harvest_id = _id(harvest_id, "harvest_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT h.harvest_id,h.crop_cycle_id,h.harvest_date,h.gross_weight_kg,
+                       h.rejected_weight_kg,h.notes
+                FROM crop.harvests h
+                JOIN crop.crop_cycles cc ON cc.crop_cycle_id=h.crop_cycle_id
+                JOIN farm.plots p ON p.plot_id=cc.plot_id
+                JOIN farm.farm_members fm ON fm.farm_id=p.farm_id AND fm.user_id=%s
+                WHERE h.harvest_id=%s
+            """, (user_id, harvest_id))
+            row = cur.fetchone()
+        if row is None:
+            _error(404, "cosecha_no_encontrada", "La cosecha no existe o no es accesible.")
+        return _as_dict(row, ("harvest_id","crop_cycle_id","harvest_date","gross_weight_kg","rejected_weight_kg","notes"))
+
+    def actualizar_cosecha(self, user_id, harvest_id, data):
+        current = self.obtener_cosecha(user_id, harvest_id)
+        allowed = {"harvest_date", "gross_weight_kg", "rejected_weight_kg", "notes"}
+        if not isinstance(data, dict) or not data or set(data) - allowed:
+            _error(400, "entrada_invalida", "Indique al menos un campo editable válido.")
+        values = {
+            "harvest_date": _date(data.get("harvest_date", current["harvest_date"].isoformat()), "harvest_date"),
+            "gross_weight_kg": _decimal(data.get("gross_weight_kg", current["gross_weight_kg"]), "gross_weight_kg", 0),
+            "rejected_weight_kg": _decimal(data.get("rejected_weight_kg", current["rejected_weight_kg"]), "rejected_weight_kg", 0),
+            "notes": _text(data["notes"], "notes", 2000, True) if "notes" in data else current["notes"],
+        }
+        if values["rejected_weight_kg"] > values["gross_weight_kg"]:
+            _error(400, "rechazo_excede_cosecha", "El peso rechazado no puede superar el peso bruto.")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                UPDATE crop.harvests SET harvest_date=%s,gross_weight_kg=%s,
+                    rejected_weight_kg=%s,notes=%s WHERE harvest_id=%s
+            """, (*values.values(), harvest_id))
+        return self.obtener_cosecha(user_id, harvest_id)
+
+    def eliminar_cosecha(self, user_id, harvest_id):
+        self.obtener_cosecha(user_id, harvest_id)
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM crop.harvests WHERE harvest_id=%s", (harvest_id,))
+        return {"deleted": True, "harvest_id": harvest_id}
+
+    def categorias_financeiras(self):
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT category_id,category_name,category_type FROM fin.financial_categories ORDER BY category_type,category_name,category_id")
+            return [_as_dict(r, ("category_id","category_name","category_type")) for r in cur.fetchall()]
+
+    def listar_transacciones(self, user_id, farm_id):
+        farm_id = _id(farm_id, "farm_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT t.transaction_id,t.farm_id,t.category_id,fc.category_name,fc.category_type,
+                       t.currency_id,cu.currency_code,t.transaction_date,t.amount,
+                       t.description,t.reference_number,t.created_at
+                FROM farm.farm_members fm
+                JOIN fin.financial_transactions t ON t.farm_id=fm.farm_id
+                JOIN fin.financial_categories fc ON fc.category_id=t.category_id
+                JOIN fin.currencies cu ON cu.currency_id=t.currency_id
+                WHERE fm.user_id=%s AND fm.farm_id=%s
+                ORDER BY t.transaction_date DESC,t.transaction_id DESC
+            """, (user_id, farm_id))
+            keys=("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at")
+            return [_as_dict(r,keys) for r in cur.fetchall()]
+
+    def crear_transaccion(self, user_id, farm_id, data):
+        farm_id = _id(farm_id, "farm_id")
+        _object(data, ("category_id","currency_id","transaction_date","amount"),
+                ("description","reference_number","crop_cycle_id","allocated_amount"))
+        category_id = _id(data["category_id"], "category_id")
+        currency_id = _id(data["currency_id"], "currency_id")
+        tx_date = _date(data["transaction_date"], "transaction_date")
+        amount = _decimal(data["amount"], "amount", "0.01")
+        description = _text(data["description"], "description", 2000, True) if "description" in data else None
+        reference = _text(data["reference_number"], "reference_number", 120, True) if "reference_number" in data else None
+        cycle_id = data.get("crop_cycle_id")
+        allocation = data.get("allocated_amount")
+        if (cycle_id is None) != (allocation is None):
+            _error(400, "asignacion_incompleta", "crop_cycle_id y allocated_amount deben enviarse juntos.")
+        if cycle_id is not None:
+            cycle_id = _id(cycle_id, "crop_cycle_id")
+            allocation = _decimal(allocation, "allocated_amount", "0.01")
+            if allocation > amount:
+                _error(400, "asignacion_excesiva", "La asignación no puede superar el monto de la transacción.")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s", (user_id, farm_id))
+            if cur.fetchone() is None:
+                _error(404, "finca_no_encontrada", "La finca solicitada no existe.")
+            cur.execute("SELECT 1 FROM fin.financial_categories WHERE category_id=%s", (category_id,))
+            if cur.fetchone() is None:
+                _error(400, "categoria_invalida", "La categoría financiera indicada no existe.")
+            cur.execute("SELECT 1 FROM fin.currencies WHERE currency_id=%s", (currency_id,))
+            if cur.fetchone() is None:
+                _error(400, "moneda_invalida", "La moneda indicada no existe.")
+            if cycle_id is not None:
+                cur.execute("""
+                    SELECT 1 FROM crop.crop_cycles cc
+                    JOIN farm.plots p ON p.plot_id=cc.plot_id
+                    WHERE cc.crop_cycle_id=%s AND p.farm_id=%s
+                """, (cycle_id, farm_id))
+                if cur.fetchone() is None:
+                    _error(404, "ciclo_no_encontrado", "El ciclo no pertenece a la finca.")
+            cur.execute("""
+                INSERT INTO fin.financial_transactions
+                    (farm_id,category_id,currency_id,transaction_date,amount,description,reference_number,created_by)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING transaction_id
+            """, (farm_id,category_id,currency_id,tx_date,amount,description,reference,user_id))
+            transaction_id = cur.fetchone()[0]
+            if cycle_id is not None:
+                cur.execute("""
+                    INSERT INTO fin.transaction_allocations(transaction_id,crop_cycle_id,allocated_amount)
+                    VALUES(%s,%s,%s)
+                """, (transaction_id,cycle_id,allocation))
+        return self.obtener_transaccion(user_id, transaction_id)
+
+    def obtener_transaccion(self, user_id, transaction_id):
+        transaction_id = _id(transaction_id, "transaction_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT t.transaction_id,t.farm_id,t.category_id,fc.category_name,fc.category_type,
+                       t.currency_id,cu.currency_code,t.transaction_date,t.amount,
+                       t.description,t.reference_number,t.created_at
+                FROM fin.financial_transactions t
+                JOIN farm.farm_members fm ON fm.farm_id=t.farm_id AND fm.user_id=%s
+                JOIN fin.financial_categories fc ON fc.category_id=t.category_id
+                JOIN fin.currencies cu ON cu.currency_id=t.currency_id
+                WHERE t.transaction_id=%s
+            """, (user_id,transaction_id))
+            row=cur.fetchone()
+        if row is None:
+            _error(404, "transaccion_no_encontrada", "La transacción no existe o no es accesible.")
+        return _as_dict(row,("transaction_id","farm_id","category_id","category_name","category_type","currency_id","currency_code","transaction_date","amount","description","reference_number","created_at"))
+
+    def actualizar_transaccion(self, user_id, transaction_id, data):
+        current=self.obtener_transaccion(user_id,transaction_id)
+        allowed={"category_id","currency_id","transaction_date","amount","description","reference_number"}
+        if not isinstance(data,dict) or not data or set(data)-allowed:
+            _error(400,"entrada_invalida","Indique al menos un campo editable válido.")
+        values={
+            "category_id": _id(data.get("category_id",current["category_id"]),"category_id"),
+            "currency_id": _id(data.get("currency_id",current["currency_id"]),"currency_id"),
+            "transaction_date": _date(data.get("transaction_date",current["transaction_date"].isoformat()),"transaction_date"),
+            "amount": _decimal(data.get("amount",current["amount"]),"amount","0.01"),
+            "description": _text(data["description"],"description",2000,True) if "description" in data else current["description"],
+            "reference_number": _text(data["reference_number"],"reference_number",120,True) if "reference_number" in data else current["reference_number"],
+        }
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.financial_categories WHERE category_id=%s",(values["category_id"],))
+            if cur.fetchone() is None: _error(400,"categoria_invalida","La categoría financiera indicada no existe.")
+            cur.execute("SELECT 1 FROM fin.currencies WHERE currency_id=%s",(values["currency_id"],))
+            if cur.fetchone() is None: _error(400,"moneda_invalida","La moneda indicada no existe.")
+            cur.execute("""
+                SELECT COALESCE(SUM(allocated_amount),0) FROM fin.transaction_allocations
+                WHERE transaction_id=%s
+            """,(transaction_id,))
+            allocated=cur.fetchone()[0]
+            if allocated>values["amount"]:
+                _error(409,"monto_menor_a_asignaciones","El monto no puede ser inferior a las asignaciones existentes.")
+            cur.execute("""
+                UPDATE fin.financial_transactions SET category_id=%s,currency_id=%s,
+                    transaction_date=%s,amount=%s,description=%s,reference_number=%s
+                WHERE transaction_id=%s
+            """,(*values.values(),transaction_id))
+        return self.obtener_transaccion(user_id,transaction_id)
+
+    def eliminar_transaccion(self,user_id,transaction_id):
+        self.obtener_transaccion(user_id,transaction_id)
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM fin.financial_transactions WHERE transaction_id=%s",(transaction_id,))
+        return {"deleted":True,"transaction_id":transaction_id}
+
+    def resumen_financiero(self,user_id,farm_id):
+        farm_id=_id(farm_id,"farm_id")
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s
+            """,(user_id,farm_id))
+            if cur.fetchone() is None:
+                _error(404,"finca_no_encontrada","La finca solicitada no existe.")
+            cur.execute("""
+                SELECT COALESCE(SUM(CASE WHEN fc.category_type='income' THEN t.amount ELSE 0 END),0),
+                       COALESCE(SUM(CASE WHEN fc.category_type='expense' THEN t.amount ELSE 0 END),0)
+                FROM fin.financial_transactions t
+                JOIN fin.financial_categories fc ON fc.category_id=t.category_id
+                WHERE t.farm_id=%s
+            """,(farm_id,))
+            income,expense=cur.fetchone()
+            cur.execute("""
+                SELECT cu.currency_code,fc.category_type,SUM(t.amount)
+                FROM fin.financial_transactions t
+                JOIN fin.financial_categories fc ON fc.category_id=t.category_id
+                JOIN fin.currencies cu ON cu.currency_id=t.currency_id
+                WHERE t.farm_id=%s
+                GROUP BY cu.currency_code,fc.category_type ORDER BY cu.currency_code,fc.category_type
+            """,(farm_id,))
+            by_currency=[{"currency_code":r[0],"category_type":r[1],"amount":r[2]} for r in cur.fetchall()]
+        return {"farm_id":farm_id,"income":income,"expenses":expense,"profit":income-expense,
+                "totals_by_currency_and_type":by_currency}
