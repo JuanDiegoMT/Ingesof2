@@ -21,11 +21,21 @@ from urllib.parse import urlsplit
 from wsgiref.util import setup_testing_defaults
 from wsgiref.validate import validator
 
-import psycopg
+try:
+    import psycopg
+except ImportError:  # psycopg es opcional: sin él estas pruebas se saltan en vez de fallar
+    raise unittest.SkipTest("psycopg no está instalado (pip install -r requirements-2.0.txt)")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from agrodecide.__main__ import crear_app  # noqa: E402
 from backend import db  # noqa: E402
+
+# Se comprueba una sola vez y con límite de tiempo: sin servidor PostgreSQL el
+# módulo se salta en segundos en lugar de quedarse esperando en cada prueba.
+try:
+    psycopg.connect(db.dsn(), connect_timeout=2).close()
+except psycopg.OperationalError as error:
+    raise unittest.SkipTest(f"PostgreSQL no disponible: {error}")
 
 
 class PruebasAPIPostgres(unittest.TestCase):

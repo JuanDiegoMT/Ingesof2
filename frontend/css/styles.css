@@ -58,6 +58,11 @@ td button { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 .msg.exito { color: var(--ok); }
 .estado { padding: 0.8rem; text-align: center; color: #5f6b64; }
 .estado.error { color: var(--error); }
+.msg.cargando { color: #5f6b64; }
+.detalle dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.6rem 0; }
+.detalle dt { font-weight: 600; }
+.detalle dd { margin: 0; }
+button:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 520px) {
   .fila input { flex-basis: 100%; }
 }

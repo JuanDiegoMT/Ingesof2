@@ -2,7 +2,7 @@
 
 AgroDecide es un proyecto académico de Ingeniería de Software II en la Universidad Nacional de Colombia, sede Bogotá. La API prototipo administra sensores y mediciones de humedad del suelo, con autenticación JWT y autorización por roles, y un cliente web que consume la API. El [informe académico](docs/ENTREGA_PROTOTIPO_1.md) documenta el diseño para previsiones de humedad y precios, consultas agrícolas y un asistente local.
 
-Entregables del Prototipo 2: [depuración con breakpoints](docs/breakpoints.md), [mejoras desde el P1](docs/mejoras-p1.md), [reporte de cobertura](docs/cobertura/README.md), [coordinación de entrega](docs/entrega-p2.md) y tabla de trazabilidad (`docs/trazabilidad.md`, a cargo del Integrante 4).
+Entregables del Prototipo 2: [depuración con breakpoints](docs/breakpoints.md), [mejoras desde el P1](docs/mejoras-p1.md), [reporte de cobertura](docs/cobertura/README.md), [coordinación de entrega](docs/entrega-p2.md) y [tabla de trazabilidad](docs/trazabilidad.md).
 
 [Repositorio de entrega](https://github.com/JuanDiegoMT/Ingesof2)
 
@@ -82,6 +82,9 @@ en el repositorio.
 
 ## Pruebas
 
+Requisitos de las pruebas: `python3 -m pip install argon2-cffi coverage` (si falta
+`libargon2` del sistema) y Node.js 20 o posterior.
+
 Un solo comando ejecuta **todas** las pruebas del backend (unitarias de dominio,
 dobles de casos de uso e integración WSGI con SQLite temporal):
 
@@ -89,10 +92,15 @@ dobles de casos de uso e integración WSGI con SQLite temporal):
 python3 -m unittest discover -s tests -v   # en Windows: py -m unittest discover -s tests -v
 ```
 
-Las pruebas del cliente (Node.js, sin red, con dobles de `fetch`):
+Las pruebas de integración sobre PostgreSQL (`tests/integracion/`) se **saltan**
+automáticamente si `psycopg` no está instalado o no hay un servidor PostgreSQL
+configurado; para ejecutarlas, vea [docs/implementation/ADAPTADOR_POSTGRES.md](docs/implementation/ADAPTADOR_POSTGRES.md).
+
+Las pruebas del cliente (Node.js, sin red, con dobles de `fetch`). Las comillas
+son necesarias para que el patrón funcione igual en Bash, Git Bash y PowerShell:
 
 ```bash
-node --test frontend/tests/
+node --test "frontend/tests/*.test.js"
 ```
 
 ## Cobertura
@@ -105,7 +113,7 @@ python3 -m coverage run --source=agrodecide -m unittest discover -s tests && pyt
 
 En Windows reemplace `python3` por `py`. El reporte queda en
 `docs/cobertura/html/index.html`. Dominio y aplicación superan el 70 % exigido
-(96 % y 98 %; 83 % total). Detalles y análisis en
+(97 % y 98 %). Detalles, cifras por módulo y análisis en
 [docs/cobertura/README.md](docs/cobertura/README.md).
 
 ## Nota de compatibilidad: Argon2id sin libargon2 del sistema
