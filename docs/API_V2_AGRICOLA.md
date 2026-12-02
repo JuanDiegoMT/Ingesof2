@@ -113,6 +113,33 @@ Se puede asociar una transacción a un ciclo de cultivo enviando juntos `crop_cy
 
 El resumen no suma monedas distintas entre sí. Si la finca registra varias monedas, los totales globales `income`, `expenses` y `profit` son `null`; `totals_by_currency` presenta cada moneda separadamente.
 
+## Ventas agrícolas
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/farms/{farm_id}/sales` | Listar ventas de la finca |
+| POST | `/api/v2/farms/{farm_id}/sales` | Registrar venta con uno o varios ítems de cosecha |
+| GET | `/api/v2/sales/{sale_id}` | Consultar venta |
+| PATCH | `/api/v2/sales/{sale_id}` | Actualizar cliente, moneda, fecha o estado |
+| DELETE | `/api/v2/sales/{sale_id}` | Eliminar venta y sus ítems |
+
+Ejemplo:
+
+```json
+{
+  "currency_id": 1,
+  "sale_date": "2026-12-01",
+  "status": "registered",
+  "items": [
+    {"harvest_id": 10, "quantity_kg": 25, "unit_price": 4500}
+  ]
+}
+```
+
+El cliente es opcional y, si se indica, debe pertenecer a la misma finca. Cada ítem referencia una cosecha de esa finca. La cantidad vendida no puede superar el peso neto cosechado (peso bruto menos rechazo), descontando las ventas existentes no canceladas. Las filas de cosecha se bloquean con `FOR UPDATE` durante la validación e inserción para serializar ventas concurrentes sobre la misma cosecha.
+
+Estados permitidos: `registered`, `partially_paid`, `paid` y `cancelled`. Cancelar una venta libera la cantidad de cosecha para una venta posterior y las ventas canceladas no se incluyen en la vista de rentabilidad. El total se calcula como la suma de `quantity_kg * unit_price`; no se almacena como dato redundante. No existe todavía un libro de pagos ni registro de abonos: el estado es únicamente un campo de seguimiento comercial.
+
 ## Economía de producción y rentabilidad
 
 | Método | Ruta | Descripción |
