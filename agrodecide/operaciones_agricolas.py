@@ -556,6 +556,7 @@ class OperacionesAgricolas:
                 SELECT s.sale_id,s.farm_id,s.customer_id,c.customer_name,
                        s.currency_id,cu.currency_code,s.sale_date,s.status,
                        COALESCE(SUM(si.quantity_kg*si.unit_price),0) AS total,
+                       COALESCE((SELECT SUM(sp.amount) FROM fin.sale_payments sp WHERE sp.sale_id=s.sale_id),0) AS paid_total,
                        COALESCE(json_agg(json_build_object(
                            'sale_item_id',si.sale_item_id,'harvest_id',si.harvest_id,
                            'quantity_kg',si.quantity_kg,'unit_price',si.unit_price
@@ -570,8 +571,11 @@ class OperacionesAgricolas:
                 ORDER BY s.sale_date DESC,s.sale_id DESC
             """, (user_id, farm_id))
             keys=("sale_id","farm_id","customer_id","customer_name","currency_id",
-                  "currency_code","sale_date","status","total","items")
-            return [_as_dict(row,keys) for row in cur.fetchall()]
+                  "currency_code","sale_date","status","total","paid_total","items")
+            items=[_as_dict(row,keys) for row in cur.fetchall()]
+            for item in items:
+                item["balance_due"]=item["total"]-item["paid_total"]
+            return items
 
     def crear_venta(self, user_id, farm_id, data):
         farm_id = _id(farm_id, "farm_id")
@@ -664,8 +668,10 @@ class OperacionesAgricolas:
             row=cur.fetchone()
         if row is None:
             _error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
-        return _as_dict(row,("sale_id","farm_id","customer_id","customer_name",
-            "currency_id","currency_code","sale_date","status","total","items"))
+        result=_as_dict(row,("sale_id","farm_id","customer_id","customer_name",
+            "currency_id","currency_code","sale_date","status","total","paid_total","items"))
+        result["balance_due"]=result["total"]-result["paid_total"]
+        return result
 
     def actualizar_venta(self,user_id,sale_id,data):
         current=self.obtener_venta(user_id,sale_id)
