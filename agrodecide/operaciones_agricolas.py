@@ -700,6 +700,9 @@ class OperacionesAgricolas:
     def eliminar_venta(self,user_id,sale_id):
         self.obtener_venta(user_id,sale_id)
         with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.sale_payments WHERE sale_id=%s LIMIT 1",(sale_id,))
+            if cur.fetchone():
+                _error(409,"venta_con_pagos","No se puede eliminar una venta con pagos registrados.")
             cur.execute("DELETE FROM fin.sales WHERE sale_id=%s",(sale_id,))
         return {"deleted":True,"sale_id":sale_id}
 
