@@ -245,7 +245,7 @@ class OperacionesAgricolas:
         with self._conn() as conn, conn.cursor() as cur:
             try:
                 cur.execute("DELETE FROM crop.crop_cycles WHERE crop_cycle_id=%s", (cycle_id,))
-            except errors.ForeignKeyViolation:
+            except (errors.RestrictViolation, errors.ForeignKeyViolation):
                 _error(409, "ciclo_con_dependencias", "No se puede eliminar el ciclo porque tiene cosechas u otros registros asociados.")
         return {"deleted": True, "crop_cycle_id": cycle["crop_cycle_id"]}
 
