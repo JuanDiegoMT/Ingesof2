@@ -115,11 +115,12 @@ El resumen no suma monedas distintas entre sí. Si la finca registra varias mone
 
 ## Inventario
 
-El inventario utiliza un libro de movimientos. El stock no se modifica directamente: se calcula como entradas menos salidas por producto y bodega.
+El inventario utiliza un libro de movimientos. El stock no se modifica directamente: se calcula como entradas menos salidas por producto y bodega. El catálogo de productos es compartido entre fincas, según el esquema actual; las bodegas y sus movimientos sí están aislados por finca.
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/v2/inventory/products` | Catálogo global de productos |
+| POST | `/api/v2/inventory/products` | Crear producto en el catálogo compartido |
 | GET | `/api/v2/inventory/categories` | Categorías de producto |
 | GET | `/api/v2/inventory/movement-types` | Tipos de movimiento (entrada/salida) |
 | GET | `/api/v2/farms/{farm_id}/warehouses` | Bodegas de una finca |
