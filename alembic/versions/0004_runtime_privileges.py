@@ -20,7 +20,6 @@ def upgrade() -> None:
     """)
     # Schema ownership and DDL privileges belong exclusively to agro_migrator.
     op.execute("""
-        REVOKE CREATE ON DATABASE agrodecide FROM agro;
         REVOKE CREATE ON SCHEMA
             iam, farm, crop, monitor, env, iot, calib,
             ops, fin, inv, ai, sync, dq, prototipo
