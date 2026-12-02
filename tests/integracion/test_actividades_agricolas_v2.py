@@ -180,6 +180,15 @@ class PruebasActividadesAgricolasV2(unittest.TestCase):
         self.assertIsNotNone(row)
         return row[0]
 
+    def test_timestamp_exige_zona_horaria(self):
+        email,farm_id,plot_id,cycle_id=self.farmer_one
+        token=self.token(email)
+        status,result=self.request("POST",f"/api/v2/farms/{farm_id}/activities",token,{
+            "plot_id":plot_id,"crop_cycle_id":cycle_id,"event_type_id":self.any_event_type,
+            "start_datetime":"2026-12-03T09:00:00"
+        })
+        self.assertEqual(status,400,result)
+
     def test_validacion_de_rango_temporal(self):
         email,farm_id,plot_id,cycle_id=self.farmer_one
         token=self.token(email)
