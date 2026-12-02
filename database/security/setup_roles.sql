@@ -16,6 +16,7 @@ END
 $$;
 
 GRANT CONNECT, CREATE ON DATABASE agrodecide TO agro_migrator;
+GRANT USAGE, CREATE ON SCHEMA public TO agro_migrator;
 GRANT CONNECT ON DATABASE agrodecide TO agro;
 
 -- The migration role owns application schemas and all their existing objects.
@@ -99,6 +100,7 @@ TO agro;
 
 -- Remove schema/database creation privileges from the runtime account.
 REVOKE CREATE ON DATABASE agrodecide FROM agro;
+REVOKE CREATE ON SCHEMA public FROM agro;
 REVOKE CREATE ON SCHEMA
     iam, farm, crop, monitor, env, iot, calib, ops, fin, inv, ai, sync, dq, prototipo
 FROM agro;
