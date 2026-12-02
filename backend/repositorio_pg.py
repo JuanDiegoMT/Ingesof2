@@ -111,12 +111,27 @@ class RepositorioPostgres:
         except psycopg.errors.UniqueViolation:
             raise ErrorAPI(409, "instante_duplicado", "Ya existe una medición del sensor en ese instante.") from None
 
+    
     def eliminar(self, tabla, identificador):
         relacion = self._tabla(tabla)
         try:
             with self._conn() as conn, conn.cursor() as cur:
-                cur.execute(f"DELETE FROM {relacion} WHERE id=%s", (identificador,))
+                cur.execute(
+                    f"DELETE FROM {relacion} WHERE id=%s",
+                    (identificador,)
+                )
                 if not cur.rowcount:
-                    raise ErrorAPI(404, "no_encontrado", "El recurso solicitado no existe.")
-        except psycopg.errors.ForeignKeyViolation:
-            raise ErrorAPI(409, "sensor_con_mediciones", "El sensor conserva mediciones asociadas.") from None
+                    raise ErrorAPI(
+                        404,
+                        "no_encontrado",
+                        "El recurso solicitado no existe."
+                    )
+        except (
+            psycopg.errors.RestrictViolation,
+            psycopg.errors.ForeignKeyViolation
+        ):
+            raise ErrorAPI(
+                409,
+                "sensor_con_mediciones",
+                "El sensor conserva mediciones asociadas."
+            ) from None
