@@ -24,7 +24,7 @@ from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
 
 
-FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|financial-summary))?$")
+FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|financial-summary|crop-profitability))?$")
 CROP_VARIETIES_ROUTE = re.compile(r"^/api/v2/crops/([1-9][0-9]*)/varieties$")
 CYCLE_ROUTE = re.compile(r"^/api/v2/crop-cycles/([1-9][0-9]*)(?:/(harvests))?$")
 HARVEST_ROUTE = re.compile(r"^/api/v2/harvests/([1-9][0-9]*)$")
@@ -324,6 +324,9 @@ class ControladorAgricolaHTTP:
                 if resource == "financial-summary" and method == "GET":
                     return self._response(start_response, 200,
                         self.operaciones.resumen_financiero(user["user_id"], farm_id))
+                if resource == "crop-profitability" and method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.rentabilidad_cultivos(user["user_id"], farm_id))
 
             match = CYCLE_ROUTE.fullmatch(path)
             if match:
