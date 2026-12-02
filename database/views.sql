@@ -135,26 +135,50 @@ SELECT t.farm_id,
   JOIN fin.financial_categories fc ON fc.category_id = t.category_id
  GROUP BY t.farm_id;
 
--- 13. Rentabilidad por ciclo (ingreso por ventas - egresos asignados)
+-- 13. Rentabilidad por ciclo y moneda.
+-- Nunca se suman importes expresados en monedas distintas. Las asignaciones
+-- heredan la moneda de su transacción; los ingresos heredan la moneda de venta.
+-- Se conservan las seis columnas originales y se agregan currency_id/currency_code.
 CREATE OR REPLACE VIEW fin.vw_crop_profitability AS
+WITH ventas AS (
+    SELECT h.crop_cycle_id, s.currency_id,
+           SUM(si.quantity_kg * si.unit_price) AS ingreso
+      FROM fin.sale_items si
+      JOIN fin.sales s ON s.sale_id = si.sale_id
+      JOIN crop.harvests h ON h.harvest_id = si.harvest_id
+     GROUP BY h.crop_cycle_id, s.currency_id
+),
+gastos AS (
+    SELECT ta.crop_cycle_id, t.currency_id,
+           SUM(ta.allocated_amount) AS asignado
+      FROM fin.transaction_allocations ta
+      JOIN fin.financial_transactions t ON t.transaction_id = ta.transaction_id
+      JOIN fin.financial_categories fc ON fc.category_id = t.category_id
+     WHERE fc.category_type = 'expense'
+     GROUP BY ta.crop_cycle_id, t.currency_id
+),
+ciclo_moneda AS (
+    SELECT crop_cycle_id, currency_id FROM ventas
+    UNION
+    SELECT crop_cycle_id, currency_id FROM gastos
+)
 SELECT cc.crop_cycle_id,
-       COALESCE(ventas.ingreso, 0)      AS ingreso_ventas,
-       COALESCE(gastos.asignado, 0)     AS egreso_asignado,
-       COALESCE(ventas.ingreso, 0) - COALESCE(gastos.asignado, 0) AS utilidad,
+       COALESCE(v.ingreso, 0) AS ingreso_ventas,
+       COALESCE(g.asignado, 0) AS egreso_asignado,
+       COALESCE(v.ingreso, 0) - COALESCE(g.asignado, 0) AS utilidad,
        prod.produccion_neta_kg,
-       round(COALESCE(gastos.asignado,0) / NULLIF(prod.produccion_neta_kg, 0), 2) AS costo_por_kg
+       CASE WHEN g.asignado IS NULL THEN NULL
+            ELSE round(g.asignado / NULLIF(prod.produccion_neta_kg, 0), 2)
+       END AS costo_por_kg,
+       cm.currency_id,
+       cu.currency_code
   FROM crop.crop_cycles cc
-  LEFT JOIN (
-        SELECT h.crop_cycle_id, sum(si.quantity_kg * si.unit_price) AS ingreso
-          FROM fin.sale_items si
-          JOIN crop.harvests h ON h.harvest_id = si.harvest_id
-         GROUP BY h.crop_cycle_id
-  ) ventas ON ventas.crop_cycle_id = cc.crop_cycle_id
-  LEFT JOIN (
-        SELECT crop_cycle_id, sum(allocated_amount) AS asignado
-          FROM fin.transaction_allocations
-         GROUP BY crop_cycle_id
-  ) gastos ON gastos.crop_cycle_id = cc.crop_cycle_id
+  LEFT JOIN ciclo_moneda cm ON cm.crop_cycle_id = cc.crop_cycle_id
+  LEFT JOIN ventas v ON v.crop_cycle_id = cc.crop_cycle_id
+                    AND v.currency_id = cm.currency_id
+  LEFT JOIN gastos g ON g.crop_cycle_id = cc.crop_cycle_id
+                    AND g.currency_id = cm.currency_id
+  LEFT JOIN fin.currencies cu ON cu.currency_id = cm.currency_id
   LEFT JOIN crop.vw_crop_production prod ON prod.crop_cycle_id = cc.crop_cycle_id;
 
 -- 14. Stock de inventario (entradas - salidas)
