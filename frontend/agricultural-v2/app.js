@@ -103,7 +103,9 @@
     activities:["Actividades y tareas","Organiza las labores realizadas y el trabajo pendiente.","OPERACIÓN"],
     inventory:["Inventario","Consulta productos, bodegas, existencias y movimientos.","OPERACIÓN"],
     finances:["Finanzas","Revisa ingresos, gastos, asignaciones y rentabilidad por moneda.","NEGOCIO"],
-    sales:["Ventas y clientes","Consulta ventas agrícolas, clientes y pagos.","NEGOCIO"]
+    sales:["Ventas y clientes","Consulta ventas agrícolas, clientes y pagos.","NEGOCIO"],
+    sensors:["Sensores","Consulta telemetría de dispositivos asociados a tu finca.","OPERACIÓN"],
+    market:["Mercado agrícola","Consulta precios semanales SIPSA desde el CSV local.","NEGOCIO"]
   };
   async function navigate(view) {
     $("sidebar").classList.remove("open");document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
@@ -111,6 +113,14 @@
     const meta=modules[view];if(!meta)return;
     $("dashboard-view").hidden=true;$("module-view").hidden=false;$("page-title").textContent=meta[0];$("breadcrumb").textContent=meta[2];$("module-eyebrow").textContent=meta[2];$("module-title").textContent=meta[0];$("module-description").textContent=meta[1];$("module-content").innerHTML='<div class="skeleton"></div><div class="skeleton"></div>';
     try{await loadModule(view);}catch(error){$("module-content").innerHTML='<p class="error-state">'+esc(error.message)+'</p>';}
+  }
+  function renderLineChart(points,title,unit) {
+    if(!points.length)return '<p class="empty-state">No hay datos suficientes para graficar.</p>';
+    const values=points.map(p=>p.value), min=Math.min(...values), max=Math.max(...values), range=max-min||1;
+    const width=760,height=220,pad=28;
+    const coords=points.map((p,i)=>[pad+i*(width-2*pad)/Math.max(points.length-1,1),height-pad-((p.value-min)/range)*(height-2*pad)]);
+    const poly=coords.map(p=>p.join(",")).join(" ");
+    return '<div class="chart-wrap"><p class="muted">'+esc(title)+' · '+esc(unit)+'</p><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title)+'"><line x1="'+pad+'" y1="'+(height-pad)+'" x2="'+(width-pad)+'" y2="'+(height-pad)+'" stroke="#d9dfd2"/><polyline points="'+poly+'" fill="none" stroke="#24543f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+coords.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#b48a43"/>').join("")+'</svg><div class="chart-range"><span>'+esc(points[0].label)+'</span><span>'+esc(points[points.length-1].label)+'</span></div><p class="muted">Mínimo: '+money(min,"COP")+' · Máximo: '+money(max,"COP")+'</p></div>';
   }
   function renderTable(headers,rows) {
     if(!rows.length)return '<p class="empty-state">No hay registros para mostrar.</p>';
@@ -131,6 +141,33 @@
       const sets=await Promise.all((cycles.items||[]).map(async c=>({cycle:c,items:(await api("/api/v2/crop-cycles/"+c.crop_cycle_id+"/harvests")).items||[]})));
       const rows=sets.flatMap(s=>s.items.map(h=>[s.cycle.crop_name,fmtDate(h.harvest_date),h.gross_weight_kg,h.rejected_weight_kg,Number(h.gross_weight_kg)-Number(h.rejected_weight_kg)]));
       $("module-content").innerHTML='<h3>Historial de cosechas</h3>'+renderTable(["Cultivo","Fecha","Peso bruto kg","Rechazo kg","Peso neto kg"],rows);return;
+    }
+    if(view==="sensors") {
+      const data=await api(base+"/sensors"), items=data.items||[];
+      $("module-content").innerHTML="<h3>Dispositivos instalados</h3>"+renderTable(["Dispositivo","Sensor","Tipo","Parcela","Profundidad","Humedad","Temperatura","pH","Última lectura"],items.map(s=>[s.device_name||s.device_code,s.sensor_serial||("Sensor "+s.sensor_id),s.sensor_type,s.plot_code,s.depth_cm==null?"—":s.depth_cm+" cm",s.soil_moisture_vwc_pct==null?"—":s.soil_moisture_vwc_pct+" %",s.soil_temperature_c==null?"—":s.soil_temperature_c+" °C",s.soil_ph_calibrated??"—",fmtDate(s.last_observed_at)]));
+      if(!items.length) $("module-content").innerHTML+='<p class="empty-state">No hay sensores desplegados en esta finca.</p>';
+      return;
+    }
+    if(view==="market") {
+      const prices=await api("/api/v2/market/prices?limit=500"), rows=prices.items||[];
+      const chart=renderLineChart(rows.map(x=>({label:x.start_date,value:Number(x.average_price_cop_kg)})),"Precio semanal","COP/kg");
+      $("module-content").innerHTML='<div class="data-row"><div><strong>'+esc(prices.product_name)+' · '+esc(prices.market_name)+'</strong><small>Fuente: '+esc(prices.source)+' · Unidad: '+esc(prices.unit)+'</small></div><span class="pill">'+rows.length+' registros</span></div><h3>Evolución semanal del precio</h3>'+chart+'<h3>Histórico de precios</h3>'+renderTable(["Inicio semana","Fin semana","Precio medio (COP/kg)","Página PDF","Fuente"],rows.map(x=>[fmtDate(x.start_date),fmtDate(x.end_date),money(x.average_price_cop_kg,"COP"),x.source_pdf_page,x.source_url]));
+      return;
+    }
+    if(view==="activities") {
+      const [events,tasks]=await Promise.all([api(base+"/activities"),api(base+"/tasks")]);
+      $("module-content").innerHTML="<h3>Eventos registrados</h3>"+renderTable(["Fecha","Tipo","Parcela","Descripción"],(events.items||[]).map(x=>[fmtDate(x.occurred_at||x.event_date),x.event_type_name||x.event_type,x.plot_name||x.plot_id,x.description]))+"<h3>Tareas</h3>"+renderTable(["Tarea","Estado","Prioridad","Fecha límite"],(tasks.items||[]).map(x=>[x.title||x.task_name,x.status_name||x.status,x.priority,fmtDate(x.due_date)]));
+      return;
+    }
+    if(view==="inventory") {
+      const [products,stock,warehouses]=await Promise.all([api("/api/v2/inventory/products"),api(base+"/inventory/stock"),api(base+"/warehouses")]);
+      $("module-content").innerHTML="<h3>Existencias por bodega</h3>"+renderTable(["Bodega","Producto","Cantidad disponible","Unidad"],(stock.items||[]).map(x=>[x.warehouse_name,x.product_name,x.available_quantity,x.unit_symbol]))+"<h3>Bodegas</h3>"+renderTable(["ID","Nombre"],(warehouses.items||[]).map(x=>[x.warehouse_id,x.warehouse_name]))+"<h3>Catálogo de productos</h3>"+renderTable(["ID","Producto","Categoría","Unidad"],(products.items||[]).map(x=>[x.product_id,x.product_name,x.category_name,x.unit_symbol]));
+      return;
+    }
+    if(view==="sales") {
+      const [sales,customers]=await Promise.all([api(base+"/sales"),api(base+"/customers")]);
+      $("module-content").innerHTML="<h3>Ventas</h3>"+renderTable(["Fecha","Cliente","Estado","Moneda","Total"],(sales.items||[]).map(x=>[fmtDate(x.sale_date),x.customer_name||"Venta directa",x.status,x.currency_code,money(x.total_amount,x.currency_code)]))+"<h3>Clientes</h3>"+renderTable(["Cliente","Contacto","Ventas"],(customers.items||[]).map(x=>[x.customer_name,x.contact_information,x.sales_count]));
+      return;
     }
     const notes={
       activities:"La API v2 dispone de endpoints para actividades y tareas. La vista de consulta completa se implementará en la siguiente iteración.",

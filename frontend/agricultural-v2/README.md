@@ -16,17 +16,17 @@ Terminal 1, desde la raíz del repositorio:
 
 ~~~powershell
 $env:AGRODECIDE_JWT_SECRET = "CAMBIA_POR_UN_SECRETO_DE_32_BYTES_O_MAS"
-$env:AGRODECIDE_V2_CORS_ORIGINS = "http://127.0.0.1:8080,http://localhost:8080"
+$env:AGRODECIDE_V2_CORS_ORIGINS = "http://127.0.0.1:8082,http://localhost:8082,http://127.0.0.1:8080,http://localhost:8080"
 python -m agrodecide.v2 --puerto 8001
 ~~~
 
 Terminal 2, desde la raíz:
 
 ~~~powershell
-python -m http.server 8080 --directory frontend/agricultural-v2
+python -m http.server 8082 --directory frontend/agricultural-v2
 ~~~
 
-Abre http://127.0.0.1:8080.
+Abre http://127.0.0.1:8082.
 
 ## URL del backend
 
@@ -43,7 +43,9 @@ El servidor agrícola v2 permite orígenes exactos declarados en AGRODECIDE_V2_C
 - Selector de finca.
 - Dashboard con parcelas, ciclos y resumen financiero por moneda.
 - Consultas de ciclos, parcelas, cosechas, transacciones y rentabilidad por ciclo.
-- Vistas preparadas para actividades, inventario y ventas; sus pantallas completas quedan para la siguiente iteración.
+- Consulta de actividades y tareas, inventario, ventas y clientes.
+- Consulta de sensores desplegados y últimas observaciones IoT.
+- Mercado agrícola de solo lectura desde CSV SIPSA, con histórico y gráfico semanal.
 
 ## Seguridad
 
