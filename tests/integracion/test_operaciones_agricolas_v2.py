@@ -104,6 +104,8 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
         self.assertEqual(status, 201, created)
         cycle_id = created["crop_cycle_id"]
         try:
+            status, own = self.request("GET", f"/api/v2/crop-cycles/{cycle_id}", token)
+            self.assertEqual(status, 200, own)
             status, foreign = self.request("GET", f"/api/v2/crop-cycles/{cycle_id}", foreign_token)
             self.assertEqual(status, 404, foreign)
             status, updated = self.request("PATCH", f"/api/v2/crop-cycles/{cycle_id}", token,
@@ -139,6 +141,17 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
         })
         self.assertEqual(status, 404, result)
 
+    def _cycle_id_for_test(self, farm_id):
+        with db.connect() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT cc.crop_cycle_id FROM crop.crop_cycles cc
+                JOIN farm.plots p ON p.plot_id=cc.plot_id
+                WHERE p.farm_id=%s ORDER BY cc.crop_cycle_id LIMIT 1
+            """, (farm_id,))
+            row = cur.fetchone()
+        self.assertIsNotNone(row, "La finca de prueba debe tener al menos un ciclo.")
+        return row[0]
+
     def test_transaccion_financiera_crud_resumen_y_aislamiento(self):
         _, email, farm_id, _, _ = self.farmer_one
         _, foreign_email, _, _, _ = self.farmer_two
@@ -154,6 +167,8 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
         try:
             status, foreign = self.request("GET", f"/api/v2/transactions/{transaction_id}", foreign_token)
             self.assertEqual(status, 404, foreign)
+            status, own = self.request("GET", f"/api/v2/transactions/{transaction_id}", token)
+            self.assertEqual(status, 200, own)
             status, updated = self.request("PATCH", f"/api/v2/transactions/{transaction_id}", token,
                                            {"amount": 30000})
             self.assertEqual(status, 200, updated)
