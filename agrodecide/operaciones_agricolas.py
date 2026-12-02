@@ -699,3 +699,160 @@ class OperacionesAgricolas:
         with self._conn() as conn,conn.cursor() as cur:
             cur.execute("DELETE FROM fin.sales WHERE sale_id=%s",(sale_id,))
         return {"deleted":True,"sale_id":sale_id}
+
+    # Customer management -------------------------------------------------
+    def listar_clientes(self,user_id,farm_id):
+        farm_id=_id(farm_id,"farm_id")
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",(user_id,farm_id))
+            if cur.fetchone() is None:_error(404,"finca_no_encontrada","La finca no existe o no es accesible.")
+            cur.execute("""
+                SELECT c.customer_id,c.farm_id,c.customer_name,c.contact_information,
+                       COUNT(s.sale_id)::int AS sales_count
+                FROM fin.customers c LEFT JOIN fin.sales s ON s.customer_id=c.customer_id
+                WHERE c.farm_id=%s
+                GROUP BY c.customer_id ORDER BY c.customer_name,c.customer_id
+            """,(farm_id,))
+            return [_as_dict(r,("customer_id","farm_id","customer_name","contact_information","sales_count")) for r in cur.fetchall()]
+
+    def crear_cliente(self,user_id,farm_id,data):
+        farm_id=_id(farm_id,"farm_id")
+        _object(data,("customer_name",),("contact_information",))
+        name=_text(data["customer_name"],"customer_name",160)
+        contact=_text(data.get("contact_information"),"contact_information",500,nullable=True)
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",(user_id,farm_id))
+            if cur.fetchone() is None:_error(404,"finca_no_encontrada","La finca no existe o no es accesible.")
+            cur.execute("""
+                INSERT INTO fin.customers(farm_id,customer_name,contact_information)
+                VALUES(%s,%s,%s) RETURNING customer_id
+            """,(farm_id,name,contact))
+            customer_id=cur.fetchone()[0]
+        return self.obtener_cliente(user_id,customer_id)
+
+    def obtener_cliente(self,user_id,customer_id):
+        customer_id=_id(customer_id,"customer_id")
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT c.customer_id,c.farm_id,c.customer_name,c.contact_information,
+                       COUNT(s.sale_id)::int AS sales_count
+                FROM fin.customers c
+                JOIN farm.farm_members fm ON fm.farm_id=c.farm_id AND fm.user_id=%s
+                LEFT JOIN fin.sales s ON s.customer_id=c.customer_id
+                WHERE c.customer_id=%s
+                GROUP BY c.customer_id
+            """,(user_id,customer_id))
+            row=cur.fetchone()
+        if row is None:_error(404,"cliente_no_encontrado","El cliente no existe o no es accesible.")
+        return _as_dict(row,("customer_id","farm_id","customer_name","contact_information","sales_count"))
+
+    def actualizar_cliente(self,user_id,customer_id,data):
+        current=self.obtener_cliente(user_id,customer_id)
+        allowed={"customer_name","contact_information"}
+        if not isinstance(data,dict) or not data or set(data)-allowed:
+            _error(400,"entrada_invalida","Indique nombre o información de contacto.")
+        name=_text(data.get("customer_name",current["customer_name"]),"customer_name",160)
+        contact=_text(data.get("contact_information",current["contact_information"]),"contact_information",500,nullable=True)
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                UPDATE fin.customers SET customer_name=%s,contact_information=%s
+                WHERE customer_id=%s AND farm_id=%s
+            """,(name,contact,customer_id,current["farm_id"]))
+        return self.obtener_cliente(user_id,customer_id)
+
+    def eliminar_cliente(self,user_id,customer_id):
+        current=self.obtener_cliente(user_id,customer_id)
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.sales WHERE customer_id=%s LIMIT 1",(customer_id,))
+            if cur.fetchone():
+                _error(409,"cliente_con_ventas","No se puede eliminar un cliente con ventas históricas.")
+            cur.execute("DELETE FROM fin.customers WHERE customer_id=%s AND farm_id=%s",
+                        (customer_id,current["farm_id"]))
+        return {"deleted":True,"customer_id":customer_id}
+
+    # Sale payments -------------------------------------------------------
+    def listar_pagos(self,user_id,sale_id):
+        sale_id=_id(sale_id,"sale_id")
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT s.sale_id,s.farm_id,s.currency_id,cu.currency_code,
+                       COALESCE((SELECT SUM(si.quantity_kg*si.unit_price) FROM fin.sale_items si WHERE si.sale_id=s.sale_id),0) AS sale_total,
+                       COALESCE(SUM(p.amount),0) AS paid_total
+                FROM fin.sales s
+                JOIN farm.farm_members fm ON fm.farm_id=s.farm_id AND fm.user_id=%s
+                JOIN fin.currencies cu ON cu.currency_id=s.currency_id
+                LEFT JOIN fin.sale_payments p ON p.sale_id=s.sale_id
+                WHERE s.sale_id=%s
+                GROUP BY s.sale_id,cu.currency_code
+            """,(user_id,sale_id))
+            sale=cur.fetchone()
+            if sale is None:_error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
+            cur.execute("""
+                SELECT payment_id,sale_id,amount,payment_date,payment_method,
+                       reference,notes,received_by,created_at
+                FROM fin.sale_payments WHERE sale_id=%s
+                ORDER BY payment_date,payment_id
+            """,(sale_id,))
+            payments=[_as_dict(r,("payment_id","sale_id","amount","payment_date","payment_method","reference","notes","received_by","created_at")) for r in cur.fetchall()]
+        total=_as_dict(sale,("sale_id","farm_id","currency_id","currency_code","sale_total","paid_total"))
+        total["balance_due"]=total["sale_total"]-total["paid_total"]
+        total["payments"]=payments
+        return total
+
+    def registrar_pago(self,user_id,sale_id,data):
+        sale_id=_id(sale_id,"sale_id")
+        _object(data,("amount","payment_date","payment_method"),("reference","notes"))
+        amount=_decimal(data["amount"],"amount","0.01")
+        payment_date=_date(data["payment_date"],"payment_date")
+        method=data["payment_method"]
+        if method not in ("cash","bank_transfer","mobile_money","check","other"):
+            _error(400,"metodo_pago_invalido","Método permitido: cash, bank_transfer, mobile_money, check u other.")
+        reference=_text(data.get("reference"),"reference",120,nullable=True)
+        notes=_text(data.get("notes"),"notes",500,nullable=True)
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT s.status,
+                       COALESCE((SELECT SUM(si.quantity_kg*si.unit_price) FROM fin.sale_items si WHERE si.sale_id=s.sale_id),0)
+                FROM fin.sales s
+                JOIN farm.farm_members fm ON fm.farm_id=s.farm_id AND fm.user_id=%s
+                WHERE s.sale_id=%s FOR UPDATE OF s
+            """,(user_id,sale_id))
+            row=cur.fetchone()
+            if row is None:_error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
+            status,sale_total=row
+            if status=="cancelled":_error(409,"venta_cancelada","No se pueden registrar pagos para una venta cancelada.")
+            cur.execute("SELECT COALESCE(SUM(amount),0) FROM fin.sale_payments WHERE sale_id=%s",(sale_id,))
+            paid=cur.fetchone()[0]
+            balance=sale_total-paid
+            if amount>balance:
+                _error(409,"pago_excede_saldo",f"El saldo pendiente es {balance}.")
+            cur.execute("""
+                INSERT INTO fin.sale_payments(sale_id,amount,payment_date,payment_method,reference,notes,received_by)
+                VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING payment_id
+            """,(sale_id,amount,payment_date,method,reference,notes,user_id))
+            payment_id=cur.fetchone()[0]
+            new_paid=paid+amount
+            new_status="paid" if new_paid==sale_total else "partially_paid"
+            cur.execute("UPDATE fin.sales SET status=%s WHERE sale_id=%s",(new_status,sale_id))
+        result=self.obtener_pago(user_id,payment_id)
+        result["sale_status"]=new_status
+        result["balance_due"]=sale_total-new_paid
+        return result
+
+    def obtener_pago(self,user_id,payment_id):
+        payment_id=_id(payment_id,"payment_id")
+        with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT p.payment_id,p.sale_id,p.amount,p.payment_date,p.payment_method,
+                       p.reference,p.notes,p.received_by,p.created_at,s.farm_id,
+                       s.currency_id,cu.currency_code
+                FROM fin.sale_payments p
+                JOIN fin.sales s ON s.sale_id=p.sale_id
+                JOIN farm.farm_members fm ON fm.farm_id=s.farm_id AND fm.user_id=%s
+                JOIN fin.currencies cu ON cu.currency_id=s.currency_id
+                WHERE p.payment_id=%s
+            """,(user_id,payment_id))
+            row=cur.fetchone()
+        if row is None:_error(404,"pago_no_encontrado","El pago no existe o no es accesible.")
+        return _as_dict(row,("payment_id","sale_id","amount","payment_date","payment_method",
+            "reference","notes","received_by","created_at","farm_id","currency_id","currency_code"))
