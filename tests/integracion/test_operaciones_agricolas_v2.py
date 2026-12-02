@@ -172,6 +172,8 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
             self.assertEqual(status, 404, foreign)
             status, own = self.request("GET", f"/api/v2/transactions/{transaction_id}", token)
             self.assertEqual(status, 200, own)
+            self.assertEqual(len(own["allocations"]), 1)
+            self.assertEqual(float(own["allocations"][0]["allocated_amount"]), 5000.0)
             status, updated = self.request("PATCH", f"/api/v2/transactions/{transaction_id}", token,
                                            {"amount": 30000})
             self.assertEqual(status, 200, updated)
