@@ -31,7 +31,7 @@ def _url() -> str:
     return url
 
 
-config.set_main_option("sqlalchemy.url", _url())
+config.set_main_option("sqlalchemy.url", _url().replace("%", "%%"))
 if config.config_file_name is not None:
     try:
         fileConfig(config.config_file_name)
