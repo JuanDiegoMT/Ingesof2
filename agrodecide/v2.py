@@ -24,11 +24,12 @@ from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
 
 
-FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|financial-summary|crop-profitability))?$")
+FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|financial-summary|crop-profitability))?$")
 CROP_VARIETIES_ROUTE = re.compile(r"^/api/v2/crops/([1-9][0-9]*)/varieties$")
 CYCLE_ROUTE = re.compile(r"^/api/v2/crop-cycles/([1-9][0-9]*)(?:/(harvests))?$")
 HARVEST_ROUTE = re.compile(r"^/api/v2/harvests/([1-9][0-9]*)$")
 TRANSACTION_ROUTE = re.compile(r"^/api/v2/transactions/([1-9][0-9]*)$")
+SALE_ROUTE = re.compile(r"^/api/v2/sales/([1-9][0-9]*)$")
 CROP_ROUTE = re.compile(r"^/api/v2/crops$")
 FINANCIAL_CATEGORIES_ROUTE = "/api/v2/financial-categories"
 INVENTORY_PRODUCTS_ROUTE = "/api/v2/inventory/products"
@@ -321,6 +322,16 @@ class ControladorAgricolaHTTP:
                             user["user_id"], farm_id, self._json_body(env)
                         )
                         return self._response(start_response, 201, result)
+                if resource == "sales":
+                    if method == "GET":
+                        return self._response(start_response, 200, {
+                            "items": self.operaciones.listar_ventas(user["user_id"], farm_id)
+                        })
+                    if method == "POST":
+                        result = self.operaciones.crear_venta(
+                            user["user_id"], farm_id, self._json_body(env)
+                        )
+                        return self._response(start_response, 201, result)
                 if resource == "financial-summary" and method == "GET":
                     return self._response(start_response, 200,
                         self.operaciones.resumen_financiero(user["user_id"], farm_id))
@@ -369,6 +380,21 @@ class ControladorAgricolaHTTP:
                 if method == "DELETE":
                     return self._response(start_response, 200,
                         self.operaciones.eliminar_cosecha(user["user_id"], harvest_id))
+
+            match = SALE_ROUTE.fullmatch(path)
+            if match:
+                sale_id = int(match.group(1))
+                if method == "GET":
+                    return self._response(start_response, 200,
+                        self.operaciones.obtener_venta(user["user_id"], sale_id))
+                if method in ("PATCH", "PUT"):
+                    result = self.operaciones.actualizar_venta(
+                        user["user_id"], sale_id, self._json_body(env)
+                    )
+                    return self._response(start_response, 200, result)
+                if method == "DELETE":
+                    return self._response(start_response, 200,
+                        self.operaciones.eliminar_venta(user["user_id"], sale_id))
 
             match = TRANSACTION_ROUTE.fullmatch(path)
             if match:
