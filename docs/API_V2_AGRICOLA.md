@@ -146,7 +146,7 @@ Ejemplo de actividad:
 }
 ```
 
-La parcela debe pertenecer a la finca autenticada y, si se informa `crop_cycle_id`, ese ciclo debe pertenecer a la misma parcela. El tipo de evento y la etapa fenológica deben existir en sus catálogos. Las fechas se validan para que el final no preceda al inicio.
+La parcela debe pertenecer a la finca autenticada y, si se informa `crop_cycle_id`, ese ciclo debe pertenecer a la misma parcela. El tipo de evento y la etapa fenológica deben existir en sus catálogos. Las fechas deben ser ISO-8601 con zona horaria explícita (por ejemplo, `-05:00` o `Z`) y se validan para que el final no preceda al inicio.
 
 Ejemplo de tarea:
 
