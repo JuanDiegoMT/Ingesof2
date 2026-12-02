@@ -104,6 +104,10 @@ class OperacionesAgricolas:
     def listar_ciclos(self, user_id, farm_id):
         farm_id = _id(farm_id, "farm_id")
         with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM farm.farm_members WHERE user_id=%s AND farm_id=%s",
+                        (user_id, farm_id))
+            if cur.fetchone() is None:
+                _error(404, "finca_no_encontrada", "La finca solicitada no existe.")
             cur.execute("""
                 SELECT cc.crop_cycle_id, p.plot_id, p.plot_code, c.crop_id,
                        c.common_name, v.variety_id, v.variety_name,
@@ -228,10 +232,10 @@ class OperacionesAgricolas:
                 value = _id(value, "status_id")
             updates.append("status_id=%s"); values.append(value)
         with self._conn() as conn, conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM crop.crop_cycle_statuses WHERE status_id=%s",
-                        (value,)) if "status_id" in data and value is not None else None
-            if "status_id" in data and value is not None and cur.fetchone() is None:
-                _error(400, "estado_invalido", "El estado de ciclo indicado no existe.")
+            if "status_id" in data and value is not None:
+                cur.execute("SELECT 1 FROM crop.crop_cycle_statuses WHERE status_id=%s", (value,))
+                if cur.fetchone() is None:
+                    _error(400, "estado_invalido", "El estado de ciclo indicado no existe.")
             values.append(cycle_id)
             cur.execute(f"UPDATE crop.crop_cycles SET {', '.join(updates)} WHERE crop_cycle_id=%s", values)
         return self.obtener_ciclo(user_id, cycle_id)
@@ -451,14 +455,6 @@ class OperacionesAgricolas:
             """,(user_id,farm_id))
             if cur.fetchone() is None:
                 _error(404,"finca_no_encontrada","La finca solicitada no existe.")
-            cur.execute("""
-                SELECT COALESCE(SUM(CASE WHEN fc.category_type='income' THEN t.amount ELSE 0 END),0),
-                       COALESCE(SUM(CASE WHEN fc.category_type='expense' THEN t.amount ELSE 0 END),0)
-                FROM fin.financial_transactions t
-                JOIN fin.financial_categories fc ON fc.category_id=t.category_id
-                WHERE t.farm_id=%s
-            """,(farm_id,))
-            income,expense=cur.fetchone()
             cur.execute("""
                 SELECT cu.currency_code,
                        COALESCE(SUM(t.amount) FILTER (WHERE fc.category_type='income'),0),
