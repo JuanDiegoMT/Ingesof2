@@ -129,6 +129,8 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
             self.assertEqual(len(rows["items"]), 1)
             status, deleted = self.request("DELETE", f"/api/v2/harvests/{harvest_id}", token)
             self.assertEqual(status, 200, deleted)
+            status, deleted_cycle = self.request("DELETE", f"/api/v2/crop-cycles/{cycle_id}", token)
+            self.assertEqual(status, 200, deleted_cycle)
         finally:
             self.request("DELETE", f"/api/v2/crop-cycles/{cycle_id}", token)
 
