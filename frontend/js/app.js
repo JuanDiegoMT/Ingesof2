@@ -19,16 +19,23 @@
   const loginMsg = $("login-msg");
   const listaCont = $("lista-sensores");
   const avisoPermiso = $("aviso-permiso");
+  const detalleCont = $("detalle-sensor");
+  const crearMsg = $("crear-msg");
+  const btnCrear = $("btn-crear");
 
   // --- Eventos ---
   $("form-login").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    loginMsg.textContent = "";
-    loginMsg.className = "msg";
+    loginMsg.textContent = "Ingresando…";
+    loginMsg.className = "msg cargando";
     try {
       await auth.iniciarSesion($("correo").value.trim(), $("contrasena").value);
+      loginMsg.textContent = "";
+      loginMsg.className = "msg";
       entrarAlApp();
     } catch (e) {
+      // El formulario conserva solo el correo (criterio de HU-02).
+      $("contrasena").value = "";
       loginMsg.textContent = auth.mensaje;
       loginMsg.className = "msg error";
     }
@@ -68,13 +75,19 @@
       ubicacion: $("c-ubicacion").value.trim(),
       profundidad_cm: Number($("c-profundidad").value),
     };
+    crearMsg.textContent = "Guardando…";
+    crearMsg.className = "msg cargando";
+    btnCrear.disabled = true;
     try {
       await vm.crear(sensor);
       ev.target.reset();
       renderLista();
     } catch (e) {
       if (e.status === 403) mostrarSinPermiso();
-      else avisoPermiso.textContent = e.message || "No se pudo crear.";
+    } finally {
+      btnCrear.disabled = false;
+      crearMsg.textContent = vm.mensajeFormulario;
+      crearMsg.className = "msg " + vm.estadoFormulario;
     }
   });
 
@@ -82,6 +95,8 @@
   function entrarAlApp() {
     vistaLogin.hidden = true;
     vistaApp.hidden = false;
+    vm.limpiarDetalle();
+    renderDetalle();
     renderLista();
   }
   function volverALogin() {
@@ -91,6 +106,20 @@
   function mostrarSinPermiso() {
     avisoPermiso.textContent =
       "Permiso insuficiente: solo un administrador puede modificar sensores (403).";
+  }
+
+  function renderDetalle() {
+    if (vm.estadoDetalle === "inicial")
+      return estadoVacio(detalleCont, "Pulsa «Ver» en un sensor para consultar su detalle.");
+    if (vm.estadoDetalle === "cargando") return estadoCargando(detalleCont);
+    if (vm.estadoDetalle === "error") return estadoError(detalleCont, vm.mensajeDetalle);
+    // estado === "exito"
+    const s = vm.detalle;
+    detalleCont.innerHTML =
+      "<dl><dt>ID</dt><dd>" + s.id +
+      "</dd><dt>Nombre</dt><dd>" + escapar(s.nombre) +
+      "</dd><dt>Ubicación</dt><dd>" + escapar(s.ubicacion) +
+      "</dd><dt>Profundidad</dt><dd>" + s.profundidad_cm + " cm</dd></dl>";
   }
 
   async function renderLista() {
@@ -126,22 +155,9 @@
 
     listaCont.querySelectorAll("[data-ver]").forEach((b) =>
       b.addEventListener("click", async () => {
-        try {
-          const s = await vm.obtener(b.getAttribute("data-ver"));
-          alert(
-            "Sensor #" +
-              s.id +
-              "\nNombre: " +
-              s.nombre +
-              "\nUbicación: " +
-              s.ubicacion +
-              "\nProfundidad: " +
-              s.profundidad_cm +
-              " cm"
-          );
-        } catch (e) {
-          if (e.status === 403) mostrarSinPermiso();
-        }
+        estadoCargando(detalleCont);
+        await vm.verDetalle(b.getAttribute("data-ver"));
+        renderDetalle();
       })
     );
     listaCont.querySelectorAll("[data-del]").forEach((b) =>
@@ -149,6 +165,7 @@
         avisoPermiso.textContent = "";
         try {
           await vm.eliminar(b.getAttribute("data-del"));
+          renderDetalle();
           renderLista();
         } catch (e) {
           if (e.status === 403) mostrarSinPermiso();

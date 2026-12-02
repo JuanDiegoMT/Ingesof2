@@ -38,13 +38,17 @@
 
       <section id="lista-sensores" aria-live="polite"></section>
 
+      <h3>Detalle del sensor</h3>
+      <section id="detalle-sensor" class="detalle" aria-live="polite"></section>
+
       <h3>Crear sensor</h3>
       <form id="form-crear" class="fila">
         <input id="c-nombre" placeholder="Nombre" required />
         <input id="c-ubicacion" placeholder="Ubicación" required />
         <input id="c-profundidad" type="number" step="0.1" min="0.1" max="1000" placeholder="Prof. (cm)" required />
-        <button type="submit">Agregar</button>
+        <button type="submit" id="btn-crear">Agregar</button>
       </form>
+      <p id="crear-msg" class="msg" aria-live="polite"></p>
     </main>
 
     <!-- Carga en orden de dependencias -->
