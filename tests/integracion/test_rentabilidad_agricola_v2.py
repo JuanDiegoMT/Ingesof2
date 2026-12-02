@@ -59,7 +59,24 @@ class PruebasRentabilidadAgricolaV2(unittest.TestCase):
         cls.harvest_id=None
         cls.sale_ids=[]
         cls.transaction_ids=[]
+        # Capture the existing cycle totals before adding fixtures. The test
+        # validates its own contribution without assuming a pristine farm.
         with db.connect() as conn,conn.cursor() as cur:
+            cur.execute("""
+                SELECT currency_code, ingreso_ventas, egreso_asignado,
+                       produccion_neta_kg
+                FROM fin.vw_crop_profitability
+                WHERE crop_cycle_id=%s
+            """,(cls.cycle_id,))
+            cls.baseline = {
+                code: {
+                    "sales": Decimal(str(sales or 0)),
+                    "expenses": Decimal(str(expenses or 0)),
+                    "production": Decimal(str(production or 0)),
+                }
+                for code,sales,expenses,production in cur.fetchall()
+                if code is not None
+            }
             cur.execute("""
                 INSERT INTO crop.harvests(crop_cycle_id,harvest_date,gross_weight_kg,rejected_weight_kg,notes)
                 VALUES(%s,%s,10,1,'fixture rentabilidad multimoneda')
@@ -128,14 +145,26 @@ class PruebasRentabilidadAgricolaV2(unittest.TestCase):
         rows=[item for item in result["items"] if item["crop_cycle_id"]==self.cycle_id]
         by_currency={item["currency_code"]:item for item in rows}
         self.assertEqual(set(by_currency),{"COP","USD"})
-        self.assertEqual(Decimal(str(by_currency["COP"]["sales_revenue"])),Decimal("180"))
-        self.assertEqual(Decimal(str(by_currency["COP"]["allocated_expenses"])),Decimal("90"))
-        self.assertEqual(Decimal(str(by_currency["COP"]["profit"])),Decimal("90"))
-        self.assertEqual(Decimal(str(by_currency["COP"]["cost_per_kg"])),Decimal("10"))
-        self.assertEqual(Decimal(str(by_currency["USD"]["sales_revenue"])),Decimal("18"))
-        self.assertEqual(Decimal(str(by_currency["USD"]["allocated_expenses"])),Decimal("9"))
-        self.assertEqual(Decimal(str(by_currency["USD"]["profit"])),Decimal("9"))
-        self.assertEqual(Decimal(str(by_currency["USD"]["cost_per_kg"])),Decimal("1"))
+        for code,added_sales,added_expenses in (
+            ("COP",Decimal("180"),Decimal("90")),
+            ("USD",Decimal("18"),Decimal("9")),
+        ):
+            baseline=self.baseline.get(code,{
+                "sales":Decimal("0"),
+                "expenses":Decimal("0"),
+                "production":Decimal("0"),
+            })
+            row=by_currency[code]
+            expected_sales=baseline["sales"]+added_sales
+            expected_expenses=baseline["expenses"]+added_expenses
+            expected_profit=expected_sales-expected_expenses
+            expected_cost=(
+                (expected_expenses/(baseline["production"]+Decimal("9"))).quantize(Decimal("0.01"))
+            )
+            self.assertEqual(Decimal(str(row["sales_revenue"])),expected_sales)
+            self.assertEqual(Decimal(str(row["allocated_expenses"])),expected_expenses)
+            self.assertEqual(Decimal(str(row["profit"])),expected_profit)
+            self.assertEqual(Decimal(str(row["cost_per_kg"])),expected_cost)
 
     def test_rentabilidad_aislada_por_finca(self):
         other_email,_=self.other_farmer
