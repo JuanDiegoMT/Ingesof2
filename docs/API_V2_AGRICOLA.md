@@ -113,6 +113,46 @@ Se puede asociar una transacción a un ciclo de cultivo enviando juntos `crop_cy
 
 El resumen no suma monedas distintas entre sí. Si la finca registra varias monedas, los totales globales `income`, `expenses` y `profit` son `null`; `totals_by_currency` presenta cada moneda separadamente.
 
+## Clientes y pagos de ventas
+
+### Clientes
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/farms/{farm_id}/customers` | Listar clientes de la finca |
+| POST | `/api/v2/farms/{farm_id}/customers` | Crear cliente |
+| GET | `/api/v2/customers/{customer_id}` | Consultar cliente |
+| PATCH | `/api/v2/customers/{customer_id}` | Actualizar nombre o contacto |
+| DELETE | `/api/v2/customers/{customer_id}` | Eliminar cliente sin ventas históricas |
+
+Un cliente pertenece a una sola finca. Las consultas y modificaciones requieren que el usuario sea miembro de esa finca. No se permite eliminar clientes asociados a ventas; se conserva así la trazabilidad comercial.
+
+### Pagos
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/sales/{sale_id}/payments` | Consultar saldo e historial de pagos |
+| POST | `/api/v2/sales/{sale_id}/payments` | Registrar un pago |
+| GET | `/api/v2/payments/{payment_id}` | Consultar un pago |
+
+Ejemplo de registro:
+
+```json
+{
+  "amount": 40000,
+  "payment_date": "2026-12-02",
+  "payment_method": "bank_transfer",
+  "reference": "TRX-2026-001",
+  "notes": "Abono inicial"
+}
+```
+
+Métodos permitidos: `cash`, `bank_transfer`, `mobile_money`, `check`, `other`. La moneda del pago se hereda de la venta; no se acepta una moneda independiente. Los pagos son registros inmutables: esta API no ofrece actualización ni eliminación. Las correcciones requieren un flujo de reversión que deberá implementarse explícitamente.
+
+El saldo pendiente se calcula como total de ítems menos suma de pagos. Cada pago bloquea la fila de venta (`FOR UPDATE`) antes de calcular el saldo e insertar el abono, para evitar que dos solicitudes concurrentes sobrepasen el saldo. Se rechazan pagos superiores al saldo, pagos a ventas canceladas y cambios de moneda cuando ya existen pagos.
+
+El estado de la venta se deriva automáticamente: `registered` sin pagos, `partially_paid` cuando el abono acumulado es menor que el total, y `paid` cuando el saldo llega a cero. El cliente de la API no puede establecer manualmente esos estados. Una venta con pagos no puede eliminarse; tampoco se puede eliminar un cliente con ventas históricas.
+
 ## Ventas agrícolas
 
 | Método | Ruta | Descripción |
