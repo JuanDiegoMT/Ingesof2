@@ -683,6 +683,9 @@ class OperacionesAgricolas:
         currency_id=_id(data.get("currency_id",current["currency_id"]),"currency_id")
         sale_date=_date(data.get("sale_date",current["sale_date"].isoformat()),"sale_date")
         with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.sales WHERE sale_id=%s FOR UPDATE",(sale_id,))
+            if cur.fetchone() is None:
+                _error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
             cur.execute("SELECT 1 FROM fin.sale_payments WHERE sale_id=%s LIMIT 1",(sale_id,))
             if cur.fetchone() and currency_id != current["currency_id"]:
                 _error(409,"venta_con_pagos","No se puede cambiar la moneda de una venta que ya tiene pagos.")
@@ -700,6 +703,9 @@ class OperacionesAgricolas:
     def eliminar_venta(self,user_id,sale_id):
         self.obtener_venta(user_id,sale_id)
         with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.sales WHERE sale_id=%s FOR UPDATE",(sale_id,))
+            if cur.fetchone() is None:
+                _error(404,"venta_no_encontrada","La venta no existe o no es accesible.")
             cur.execute("SELECT 1 FROM fin.sale_payments WHERE sale_id=%s LIMIT 1",(sale_id,))
             if cur.fetchone():
                 _error(409,"venta_con_pagos","No se puede eliminar una venta con pagos registrados.")
