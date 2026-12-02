@@ -65,6 +65,7 @@ BEGIN
             'iam','farm','crop','monitor','env','iot','calib',
             'ops','fin','inv','ai','sync','dq','prototipo'
          )
+           AND p.prokind = 'f'
     LOOP
         EXECUTE format(
             'ALTER FUNCTION %I.%I(%s) OWNER TO agro_migrator',
