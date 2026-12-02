@@ -575,16 +575,13 @@ class OperacionesAgricolas:
 
     def crear_venta(self, user_id, farm_id, data):
         farm_id = _id(farm_id, "farm_id")
-        _object(data, ("currency_id","sale_date","items"),
-                ("customer_id","status"))
+        _object(data, ("currency_id","sale_date","items"), ("customer_id",))
         currency_id = _id(data["currency_id"], "currency_id")
         sale_date = _date(data["sale_date"], "sale_date")
         customer_id = data.get("customer_id")
         if customer_id is not None:
             customer_id = _id(customer_id, "customer_id")
-        status = data.get("status", "registered")
-        if status not in ("registered","partially_paid","paid","cancelled"):
-            _error(400,"estado_venta_invalido","Estado permitido: registered, partially_paid, paid o cancelled.")
+        status = "registered"
         items = data["items"]
         if not isinstance(items,list) or not items:
             _error(400,"items_invalidos","La venta debe contener al menos un ítem.")
@@ -672,26 +669,26 @@ class OperacionesAgricolas:
 
     def actualizar_venta(self,user_id,sale_id,data):
         current=self.obtener_venta(user_id,sale_id)
-        allowed={"customer_id","currency_id","sale_date","status"}
+        allowed={"customer_id","currency_id","sale_date"}
         if not isinstance(data,dict) or not data or set(data)-allowed:
-            _error(400,"entrada_invalida","Indique campos válidos de la venta.")
+            _error(400,"entrada_invalida","Indique cliente, moneda o fecha. El estado se calcula con los pagos.")
         customer_id=data.get("customer_id",current["customer_id"])
         if customer_id is not None: customer_id=_id(customer_id,"customer_id")
         currency_id=_id(data.get("currency_id",current["currency_id"]),"currency_id")
         sale_date=_date(data.get("sale_date",current["sale_date"].isoformat()),"sale_date")
-        status=data.get("status",current["status"])
-        if status not in ("registered","partially_paid","paid","cancelled"):
-            _error(400,"estado_venta_invalido","Estado de venta no permitido.")
         with self._conn() as conn,conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM fin.sale_payments WHERE sale_id=%s LIMIT 1",(sale_id,))
+            if cur.fetchone() and currency_id != current["currency_id"]:
+                _error(409,"venta_con_pagos","No se puede cambiar la moneda de una venta que ya tiene pagos.")
             if customer_id is not None:
                 cur.execute("SELECT 1 FROM fin.customers WHERE customer_id=%s AND farm_id=%s",(customer_id,current["farm_id"]))
                 if cur.fetchone() is None: _error(404,"cliente_no_encontrado","El cliente no pertenece a esta finca.")
             cur.execute("SELECT 1 FROM fin.currencies WHERE currency_id=%s",(currency_id,))
             if cur.fetchone() is None: _error(400,"moneda_invalida","La moneda indicada no existe.")
             cur.execute("""
-                UPDATE fin.sales SET customer_id=%s,currency_id=%s,sale_date=%s,status=%s
+                UPDATE fin.sales SET customer_id=%s,currency_id=%s,sale_date=%s
                 WHERE sale_id=%s
-            """,(customer_id,currency_id,sale_date,status,sale_id))
+            """,(customer_id,currency_id,sale_date,sale_id))
         return self.obtener_venta(user_id,sale_id)
 
     def eliminar_venta(self,user_id,sale_id):
