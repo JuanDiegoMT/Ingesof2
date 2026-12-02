@@ -72,11 +72,22 @@ class PruebasRentabilidadAgricolaV2(unittest.TestCase):
                 code: {
                     "sales": Decimal(str(sales or 0)),
                     "expenses": Decimal(str(expenses or 0)),
-                    "production": Decimal(str(production or 0)),
                 }
                 for code,sales,expenses,production in cur.fetchall()
                 if code is not None
             }
+            # Production exists independently of financial rows/currencies.
+            # A cycle with no prior COP/USD transactions may have no row in
+            # vw_crop_profitability, so read its production baseline directly.
+            cur.execute("""
+                SELECT produccion_neta_kg
+                FROM crop.vw_crop_production
+                WHERE crop_cycle_id=%s
+            """,(cls.cycle_id,))
+            production_row=cur.fetchone()
+            cls.baseline_production=Decimal(
+                str(production_row[0] or 0) if production_row else "0"
+            )
             cur.execute("""
                 INSERT INTO crop.harvests(crop_cycle_id,harvest_date,gross_weight_kg,rejected_weight_kg,notes)
                 VALUES(%s,%s,10,1,'fixture rentabilidad multimoneda')
@@ -152,15 +163,15 @@ class PruebasRentabilidadAgricolaV2(unittest.TestCase):
             baseline=self.baseline.get(code,{
                 "sales":Decimal("0"),
                 "expenses":Decimal("0"),
-                "production":Decimal("0"),
             })
             row=by_currency[code]
             expected_sales=baseline["sales"]+added_sales
             expected_expenses=baseline["expenses"]+added_expenses
             expected_profit=expected_sales-expected_expenses
             expected_cost=(
-                (expected_expenses/(baseline["production"]+Decimal("9"))).quantize(Decimal("0.01"))
-            )
+                expected_expenses
+                /(self.baseline_production+Decimal("9"))
+            ).quantize(Decimal("0.01"))
             self.assertEqual(Decimal(str(row["sales_revenue"])),expected_sales)
             self.assertEqual(Decimal(str(row["allocated_expenses"])),expected_expenses)
             self.assertEqual(Decimal(str(row["profit"])),expected_profit)
