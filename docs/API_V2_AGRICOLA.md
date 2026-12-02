@@ -113,6 +113,27 @@ Se puede asociar una transacción a un ciclo de cultivo enviando juntos `crop_cy
 
 El resumen no suma monedas distintas entre sí. Si la finca registra varias monedas, los totales globales `income`, `expenses` y `profit` son `null`; `totals_by_currency` presenta cada moneda separadamente.
 
+## Economía de producción y rentabilidad
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/v2/farms/{farm_id}/crop-profitability` | Indicadores de producción y rentabilidad por ciclo de cultivo y moneda |
+
+La respuesta contiene una fila por ciclo y moneda. Si un ciclo aún no tiene ventas ni gastos asignados, aparece una fila con `currency_id` y `currency_code` nulos y valores financieros en cero. Si tiene actividad en varias monedas, se devuelven filas separadas: nunca se suman COP, USD u otras monedas entre sí.
+
+Campos principales por fila:
+- `actual_net_yield_kg`: producción neta acumulada (peso bruto menos rechazo).
+- `expected_yield_kg`: rendimiento esperado del ciclo, si fue registrado.
+- `yield_target_completion_pct`: producción neta como porcentaje del rendimiento esperado; nulo si no existe un objetivo positivo.
+- `sales_revenue`: ventas asociadas a cosechas del ciclo en la moneda indicada.
+- `allocated_expenses`: asignaciones de transacciones clasificadas como gasto, en la moneda indicada.
+- `profit`: ventas menos gastos asignados en esa misma moneda.
+- `cost_per_kg`: gastos asignados divididos por producción neta; nulo si no hay gastos asignados o no existe producción neta positiva.
+
+La moneda de los ingresos proviene de `fin.sales.currency_id`. La moneda de los gastos proviene de `fin.financial_transactions.currency_id`; las asignaciones heredan esa moneda porque `fin.transaction_allocations` referencia la transacción. Los gastos sin asignar no se imputan a un ciclo. Los movimientos de inventario tampoco se convierten automáticamente en gasto financiero: para evitar doble conteo, el costo se reconoce aquí cuando existe una transacción financiera asignada al ciclo.
+
+La vista `fin.vw_crop_profitability` conserva sus seis columnas originales y agrega `currency_id` y `currency_code`. Como puede devolver varias filas por ciclo, los consumidores deben identificar cada resultado por `(crop_cycle_id, currency_id)`, no solo por `crop_cycle_id`.
+
 ## Actividades agrícolas y tareas
 
 Las actividades son eventos realizados en una parcela y opcionalmente asociados a un ciclo de cultivo. Las tareas son trabajo planificado que puede asignarse a un usuario que pertenezca a la misma finca.
