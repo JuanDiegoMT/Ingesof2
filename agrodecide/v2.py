@@ -159,7 +159,35 @@ class ControladorAgricolaHTTP:
     def __call__(self, env, start_response):
         method = env.get("REQUEST_METHOD", "GET")
         path = env.get("PATH_INFO", "")
+        origin = env.get("HTTP_ORIGIN", "")
+        allowed_origins = {
+            item.strip()
+            for item in os.environ.get(
+                "AGRODECIDE_V2_CORS_ORIGINS",
+                "http://127.0.0.1:8080,http://localhost:8080",
+            ).split(",")
+            if item.strip()
+        }
+        original_start_response = start_response
+
+        def cors_start_response(status, headers, exc_info=None):
+            response_headers = list(headers)
+            if origin and origin in allowed_origins:
+                response_headers.extend([
+                    ("Access-Control-Allow-Origin", origin),
+                    ("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS"),
+                    ("Access-Control-Allow-Headers", "Authorization, Content-Type"),
+                    ("Access-Control-Max-Age", "600"),
+                    ("Vary", "Origin"),
+                ])
+            return original_start_response(status, response_headers, exc_info)
+
+        start_response = cors_start_response
         try:
+            if origin and origin not in allowed_origins:
+                raise ErrorAPI(403, "origen_no_permitido", "El origen del cliente no está autorizado.")
+            if method == "OPTIONS" and path.startswith("/api/v2/"):
+                return self._response(start_response, 204)
             if path == "/api/v2/auth/login" and method == "POST":
                 return self._response(start_response, 200,
                                       self.identidad.iniciar_sesion(self._json_body(env)))
