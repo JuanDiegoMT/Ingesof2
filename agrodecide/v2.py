@@ -1,0 +1,204 @@
+"""Servidor WSGI independiente para la API agrícola v2.
+
+Arranque:
+  python -m agrodecide.v2 --puerto 8001
+
+No modifica ni reemplaza las rutas existentes de /api/v1.
+"""
+import argparse
+import json
+import logging
+import os
+import re
+from http import HTTPStatus
+from wsgiref.simple_server import make_server
+
+import psycopg
+
+from backend.db import dsn
+from .dominio import ErrorAPI
+from .identidad_agricola import IdentidadAgricola, TokensAgricolas
+from .seguridad import crear_hash_argon2
+
+
+FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots))?$")
+MAX_BODY = 16_384
+
+
+class ControladorAgricolaHTTP:
+    def __init__(self, identidad, database_dsn):
+        self.identidad = identidad
+        self.database_dsn = database_dsn
+
+    @staticmethod
+    def _json_body(env):
+        if env.get("CONTENT_TYPE", "").partition(";")[0].strip().lower() != "application/json":
+            raise ErrorAPI(400, "content_type_invalido", "Se requiere Content-Type application/json.")
+        raw_length = env.get("CONTENT_LENGTH", "")
+        if not raw_length.isdigit() or not 1 <= int(raw_length) <= MAX_BODY:
+            raise ErrorAPI(400, "cuerpo_invalido", "El cuerpo JSON está vacío o excede el límite.")
+        try:
+            payload = json.loads(env["wsgi.input"].read(int(raw_length)).decode("utf-8"))
+        except (ValueError, UnicodeError, RecursionError):
+            raise ErrorAPI(400, "json_invalido", "El cuerpo debe contener JSON UTF-8 válido.") from None
+        if not isinstance(payload, dict):
+            raise ErrorAPI(400, "json_invalido", "El cuerpo debe ser un objeto JSON.")
+        return payload
+
+    @staticmethod
+    def _response(start_response, status, payload=None):
+        body = b"" if payload is None else json.dumps(
+            payload, ensure_ascii=False, default=str
+        ).encode("utf-8")
+        headers = [
+            ("Cache-Control", "no-store"),
+            ("X-Content-Type-Options", "nosniff"),
+            ("Content-Length", str(len(body))),
+        ]
+        if payload is not None:
+            headers.append(("Content-Type", "application/json; charset=utf-8"))
+        start_response(f"{status} {HTTPStatus(status).phrase}", headers)
+        return [body]
+
+    def _farms(self, user):
+        with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT f.farm_id, f.farm_name, f.description, f.location_id,
+                       fm.role_id, r.role_name, fm.joined_at
+                FROM farm.farm_members fm
+                JOIN farm.farms f ON f.farm_id = fm.farm_id
+                LEFT JOIN iam.roles r ON r.role_id = fm.role_id
+                WHERE fm.user_id = %s
+                ORDER BY f.farm_id
+                """,
+                (user["user_id"],),
+            )
+            rows = cur.fetchall()
+        return [{
+            "farm_id": row[0],
+            "farm_name": row[1],
+            "description": row[2],
+            "location_id": row[3],
+            "membership_role_id": row[4],
+            "membership_role": row[5],
+            "joined_at": row[6],
+        } for row in rows]
+
+    def _farm_detail(self, user, farm_id):
+        self.identidad.exigir_acceso_finca(user, farm_id)
+        with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT f.farm_id, f.farm_name, f.description, f.location_id,
+                       l.country, l.administrative_region, l.municipality,
+                       l.location_name, l.latitude, l.longitude, l.timezone
+                FROM farm.farms f
+                LEFT JOIN farm.locations l ON l.location_id = f.location_id
+                WHERE f.farm_id = %s
+                """,
+                (farm_id,),
+            )
+            row = cur.fetchone()
+        if row is None:
+            raise ErrorAPI(404, "finca_no_encontrada", "La finca solicitada no existe.")
+        return {
+            "farm_id": row[0], "farm_name": row[1], "description": row[2],
+            "location_id": row[3], "country": row[4],
+            "administrative_region": row[5], "municipality": row[6],
+            "location_name": row[7], "latitude": row[8],
+            "longitude": row[9], "timezone": row[10],
+        }
+
+    def _plots(self, user, farm_id):
+        self.identidad.exigir_acceso_finca(user, farm_id)
+        with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT plot_id, farm_id, plot_code, plot_name, area_hectares,
+                       latitude, longitude, is_active
+                FROM farm.plots
+                WHERE farm_id = %s
+                ORDER BY plot_id
+                """,
+                (farm_id,),
+            )
+            rows = cur.fetchall()
+        return [{
+            "plot_id": row[0], "farm_id": row[1], "plot_code": row[2],
+            "plot_name": row[3], "area_hectares": row[4],
+            "latitude": row[5], "longitude": row[6], "is_active": row[7],
+        } for row in rows]
+
+    def __call__(self, env, start_response):
+        method = env.get("REQUEST_METHOD", "GET")
+        path = env.get("PATH_INFO", "")
+        try:
+            if path == "/api/v2/auth/login" and method == "POST":
+                return self._response(start_response, 200,
+                                      self.identidad.iniciar_sesion(self._json_body(env)))
+            if path == "/api/v2/auth/me" and method == "GET":
+                user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+                return self._response(start_response, 200, user)
+            if path == "/api/v2/farms" and method == "GET":
+                user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+                return self._response(start_response, 200, {"items": self._farms(user)})
+            match = FARM_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+                farm_id = int(match.group(1))
+                if match.group(2) == "plots":
+                    return self._response(start_response, 200,
+                                          {"items": self._plots(user, farm_id)})
+                return self._response(start_response, 200, self._farm_detail(user, farm_id))
+            if path.startswith("/api/v2/"):
+                raise ErrorAPI(404, "ruta_inexistente", "La ruta agrícola solicitada no existe.")
+            raise ErrorAPI(404, "ruta_inexistente", "La ruta solicitada no existe.")
+        except ErrorAPI as error:
+            headers = [("WWW-Authenticate", "Bearer")] if error.estado == 401 else None
+            body = json.dumps(
+                {"error": {"codigo": error.codigo, "mensaje": str(error)}},
+                ensure_ascii=False,
+            ).encode("utf-8")
+            response_headers = [
+                ("Cache-Control", "no-store"),
+                ("X-Content-Type-Options", "nosniff"),
+                ("Content-Type", "application/json; charset=utf-8"),
+                ("Content-Length", str(len(body))),
+            ]
+            if headers:
+                response_headers.extend(headers)
+            start_response(f"{error.estado} {HTTPStatus(error.estado).phrase}", response_headers)
+            return [body]
+        except psycopg.Error:
+            logging.exception("Error PostgreSQL en API agrícola")
+            return self._response(start_response, 500, {
+                "error": {"codigo": "error_interno", "mensaje": "No se pudo atender la solicitud."}
+            })
+        except Exception:
+            logging.exception("Error interno en API agrícola")
+            return self._response(start_response, 500, {
+                "error": {"codigo": "error_interno", "mensaje": "No se pudo atender la solicitud."}
+            })
+
+
+def crear_app():
+    secret = os.environ.get("AGRODECIDE_JWT_SECRET", "")
+    database_dsn = dsn()
+    identidad = IdentidadAgricola(database_dsn, crear_hash_argon2(),
+                                  TokensAgricolas(secret))
+    return ControladorAgricolaHTTP(identidad, database_dsn)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="API agrícola AgroDecide v2")
+    parser.add_argument("--puerto", type=int, default=8001)
+    args = parser.parse_args()
+    app = crear_app()
+    with make_server("127.0.0.1", args.puerto, app) as server:
+        print(f"API agrícola disponible en http://127.0.0.1:{server.server_port}", flush=True)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
