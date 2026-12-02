@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+from urllib.parse import parse_qs
 from http import HTTPStatus
 from wsgiref.simple_server import make_server
 
@@ -22,6 +23,7 @@ from .seguridad import crear_hash_argon2
 from .operaciones_agricolas import OperacionesAgricolas
 from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
+from .mercado_csv import MercadoCSV
 
 
 FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|customers|financial-summary|crop-profitability))?$")
@@ -45,6 +47,8 @@ ACTIVITY_ROUTE = re.compile(r"^/api/v2/activities/([1-9][0-9]*)$")
 TASK_ROUTE = re.compile(r"^/api/v2/tasks/([1-9][0-9]*)$")
 ACTIVITY_TYPES_ROUTE = "/api/v2/activity-types"
 TASK_STATUSES_ROUTE = "/api/v2/task-statuses"
+FARM_SENSORS_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/sensors$")
+FARM_SENSOR_OBSERVATIONS_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)/sensors/([1-9][0-9]*)/observations$")
 MAX_BODY = 16_384
 
 
@@ -55,6 +59,7 @@ class ControladorAgricolaHTTP:
         self.operaciones = OperacionesAgricolas(database_dsn)
         self.inventario = InventarioAgricola(database_dsn)
         self.actividades = ActividadesAgricolas(database_dsn)
+        self.mercado = MercadoCSV()
 
     @staticmethod
     def _json_body(env):
@@ -156,6 +161,72 @@ class ControladorAgricolaHTTP:
             "latitude": row[5], "longitude": row[6], "is_active": row[7],
         } for row in rows]
 
+    def _farm_sensors(self, user, farm_id):
+        self.identidad.exigir_acceso_finca(user, farm_id)
+        with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT DISTINCT ON (s.sensor_id)
+                    s.sensor_id, d.device_id, d.device_code, d.device_name,
+                    s.sensor_serial, st.sensor_type_name, u.unit_symbol,
+                    dd.deployment_id, dd.plot_id, p.plot_code, p.plot_name,
+                    dd.sensor_depth_cm, dd.deployed_at,
+                    latest.observed_at, latest.soil_moisture_vwc_pct,
+                    latest.soil_temperature_c, latest.soil_ph_calibrated
+                FROM monitor.sensors s
+                JOIN monitor.devices d ON d.device_id=s.device_id
+                JOIN monitor.sensor_types st ON st.sensor_type_id=s.sensor_type_id
+                LEFT JOIN monitor.units u ON u.unit_id=st.unit_id
+                JOIN monitor.device_deployments dd ON dd.device_id=d.device_id
+                JOIN farm.plots p ON p.plot_id=dd.plot_id
+                LEFT JOIN LATERAL (
+                    SELECT o.observed_at, o.soil_moisture_vwc_pct,
+                           o.soil_temperature_c, o.soil_ph_calibrated
+                    FROM iot.iot_observations o
+                    WHERE o.deployment_id=dd.deployment_id
+                    ORDER BY o.observed_at DESC LIMIT 1
+                ) latest ON TRUE
+                WHERE p.farm_id=%s AND dd.removed_at IS NULL
+                  AND (s.removed_at IS NULL OR s.removed_at > now())
+                ORDER BY s.sensor_id, dd.deployed_at DESC NULLS LAST
+            """, (farm_id,))
+            rows=cur.fetchall()
+        keys=("sensor_id","device_id","device_code","device_name","sensor_serial",
+              "sensor_type","unit_symbol","deployment_id","plot_id","plot_code",
+              "plot_name","depth_cm","deployed_at","last_observed_at",
+              "soil_moisture_vwc_pct","soil_temperature_c","soil_ph_calibrated")
+        return [dict(zip(keys,row)) for row in rows]
+
+    def _sensor_observations(self, user, farm_id, sensor_id, limit):
+        self.identidad.exigir_acceso_finca(user, farm_id)
+        if not 1 <= limit <= 500:
+            raise ErrorAPI(400, "limite_invalido", "limit debe estar entre 1 y 500.")
+        with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT o.observation_id,o.observed_at,o.soil_moisture_vwc_pct,
+                       o.soil_temperature_c,o.soil_ph_calibrated,pm.battery_voltage_v
+                FROM monitor.sensors s
+                JOIN monitor.device_deployments dd ON dd.device_id=s.device_id
+                JOIN farm.plots p ON p.plot_id=dd.plot_id
+                JOIN iot.iot_observations o ON o.deployment_id=dd.deployment_id
+                LEFT JOIN iot.power_measurements pm ON pm.observation_id=o.observation_id
+                WHERE s.sensor_id=%s AND p.farm_id=%s AND dd.removed_at IS NULL
+                ORDER BY o.observed_at DESC LIMIT %s
+            """, (sensor_id,farm_id,limit))
+            rows=cur.fetchall()
+        if not rows:
+            with psycopg.connect(self.database_dsn) as conn, conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 1 FROM monitor.sensors s
+                    JOIN monitor.device_deployments dd ON dd.device_id=s.device_id
+                    JOIN farm.plots p ON p.plot_id=dd.plot_id
+                    WHERE s.sensor_id=%s AND p.farm_id=%s
+                """,(sensor_id,farm_id))
+                if cur.fetchone() is None:
+                    raise ErrorAPI(404,"sensor_no_encontrado","El sensor no existe o no pertenece a esta finca.")
+        keys=("observation_id","observed_at","soil_moisture_vwc_pct",
+              "soil_temperature_c","soil_ph_calibrated","battery_voltage_v")
+        return [dict(zip(keys,row)) for row in rows]
+
     def __call__(self, env, start_response):
         method = env.get("REQUEST_METHOD", "GET")
         path = env.get("PATH_INFO", "")
@@ -164,7 +235,7 @@ class ControladorAgricolaHTTP:
             item.strip()
             for item in os.environ.get(
                 "AGRODECIDE_V2_CORS_ORIGINS",
-                "http://127.0.0.1:8080,http://localhost:8080",
+                "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:8082,http://localhost:8082",
             ).split(",")
             if item.strip()
         }
@@ -201,6 +272,41 @@ class ControladorAgricolaHTTP:
             user = None
             if path.startswith("/api/v2/") and not (path == "/api/v2/auth/login" and method == "POST"):
                 user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+
+            if path == "/api/v2/market/products" and method == "GET":
+                return self._response(start_response, 200, {"items": self.mercado.productos()})
+            if path == "/api/v2/market/prices" and method == "GET":
+                query = parse_qs(env.get("QUERY_STRING", ""), keep_blank_values=False)
+                try:
+                    limit = int(query.get("limit", ["100"])[0])
+                except (TypeError, ValueError):
+                    raise ErrorAPI(400, "limite_invalido", "limit debe ser un entero.")
+                try:
+                    result = self.mercado.consultar(
+                        product=query.get("product", [None])[0],
+                        start_date=query.get("from", [None])[0],
+                        end_date=query.get("to", [None])[0],
+                        limit=limit,
+                    )
+                except ValueError as error:
+                    raise ErrorAPI(400, "filtro_mercado_invalido", str(error)) from None
+                return self._response(start_response, 200, result)
+
+            match = FARM_SENSORS_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                return self._response(start_response, 200, {
+                    "items": self._farm_sensors(user, int(match.group(1)))
+                })
+            match = FARM_SENSOR_OBSERVATIONS_ROUTE.fullmatch(path)
+            if match and method == "GET":
+                query = parse_qs(env.get("QUERY_STRING", ""))
+                try:
+                    limit = int(query.get("limit", ["100"])[0])
+                except (TypeError, ValueError):
+                    raise ErrorAPI(400, "limite_invalido", "limit debe ser un entero.")
+                return self._response(start_response, 200, {
+                    "items": self._sensor_observations(user, int(match.group(1)), int(match.group(2)), limit)
+                })
 
             if path == "/api/v2/crops" and method == "GET":
                 return self._response(start_response, 200, {"items": self.operaciones.cultivos()})
