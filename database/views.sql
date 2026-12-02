@@ -146,6 +146,8 @@ WITH ventas AS (
       FROM fin.sale_items si
       JOIN fin.sales s ON s.sale_id = si.sale_id
       JOIN crop.harvests h ON h.harvest_id = si.harvest_id
+      JOIN crop.crop_cycles cc ON cc.crop_cycle_id = h.crop_cycle_id
+      JOIN farm.plots p ON p.plot_id = cc.plot_id AND p.farm_id = s.farm_id
      GROUP BY h.crop_cycle_id, s.currency_id
 ),
 gastos AS (
@@ -154,6 +156,8 @@ gastos AS (
       FROM fin.transaction_allocations ta
       JOIN fin.financial_transactions t ON t.transaction_id = ta.transaction_id
       JOIN fin.financial_categories fc ON fc.category_id = t.category_id
+      JOIN crop.crop_cycles cc ON cc.crop_cycle_id = ta.crop_cycle_id
+      JOIN farm.plots p ON p.plot_id = cc.plot_id AND p.farm_id = t.farm_id
      WHERE fc.category_type = 'expense'
      GROUP BY ta.crop_cycle_id, t.currency_id
 ),
