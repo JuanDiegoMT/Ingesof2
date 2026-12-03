@@ -50,3 +50,23 @@ test("el token se adjunta en Authorization: Bearer", async () => {
   await http.get("/api/v1/sensores");
   assert.strictEqual(cabeceras["Authorization"], "Bearer abc.def.ghi");
 });
+
+test("una respuesta 403 lanza ApiError y dispara onSinPermiso con el mensaje del backend", async () => {
+  // Arrange
+  let mensajeRecibido = null;
+  const http = new HttpClient("http://backend", {
+    fetch: fetchFalso(403, {
+      error: { codigo: "permiso_insuficiente", mensaje: "El rol no tiene permiso para esta operación." },
+    }),
+    onSinPermiso: (mensaje) => {
+      mensajeRecibido = mensaje;
+    },
+  });
+
+  // Act + Assert
+  await assert.rejects(
+    () => http.post("/api/v1/sensores", { nombre: "A", ubicacion: "B", profundidad_cm: 15 }),
+    (e) => e instanceof ApiError && e.status === 403
+  );
+  assert.strictEqual(mensajeRecibido, "El rol no tiene permiso para esta operación.");
+});

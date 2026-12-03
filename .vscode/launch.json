@@ -1,0 +1,33 @@
+{
+  // Configuraciones de depuración de AgroDecide (Prototipo 2).
+  // Requieren un archivo .env en la raíz (no se versiona; copiar de .env.example).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: servir en modo debug",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "agrodecide",
+      "args": ["servir"],
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "justMyCode": true
+    },
+    {
+      "name": "Prueba de integración: CRUD de sensor y medición",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "unittest",
+      "args": ["-v", "tests.test_api.PruebasAPI.test_crud_y_consistencia_sensor_medicion"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "Cliente: Chrome con DevTools",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8080/index.html",
+      "webRoot": "${workspaceFolder}/frontend"
+    }
+  ]
+}
