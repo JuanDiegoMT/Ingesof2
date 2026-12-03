@@ -1,0 +1,15 @@
+﻿// config.js â€” ConfiguraciÃ³n del cliente (Integrante 2)
+// La URL del backend se lee de aquÃ­, NO estÃ¡ escrita dentro de la lÃ³gica.
+// Para cambiarla sin tocar el cÃ³digo, pueden definir window.AGRO_BACKEND_URL antes de cargar los scripts.
+(function (global) {
+  const config = {
+    BACKEND_URL:
+      (typeof global !== "undefined" && global.AGRO_BACKEND_URL) ||
+      (typeof location !== "undefined" && location.port === "8082"
+        ? location.origin
+        : "http://127.0.0.1:8001"),
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = config;
+  else global.AgroConfig = config;
+})(typeof self !== "undefined" ? self : globalThis);
+

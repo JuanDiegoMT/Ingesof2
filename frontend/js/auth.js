@@ -14,7 +14,7 @@
       this.estado = "cargando";
       this.mensaje = "";
       try {
-        const r = await this.http.post("/api/v1/auth/login", {
+        const r = await this.http.post("/api/v2/auth/login", {
           correo: correo,
           contrasena: contrasena,
         });

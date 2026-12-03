@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>
+        <dict>
+            <key>PayloadContent</key>
+            <data>MIIE3DCCA0SgAwIBAgIRALCYs/oH7OekZKCBhlTTkJUwDQYJKoZIhvcNAQELBQAwgYUxHjAcBgNVBAoTFW1rY2VydCBkZXZlbG9wbWVudCBDQTEtMCsGA1UECwwkRUxPTlxqdWFuZEBFbG9uIChKdWFuIERpZWdvIE1lbmRvemEpMTQwMgYDVQQDDCtta2NlcnQgRUxPTlxqdWFuZEBFbG9uIChKdWFuIERpZWdvIE1lbmRvemEpMB4XDTI2MTEyNjE5MDQyNloXDTM2MTEyNjE5MDQyNlowgYUxHjAcBgNVBAoTFW1rY2VydCBkZXZlbG9wbWVudCBDQTEtMCsGA1UECwwkRUxPTlxqdWFuZEBFbG9uIChKdWFuIERpZWdvIE1lbmRvemEpMTQwMgYDVQQDDCtta2NlcnQgRUxPTlxqdWFuZEBFbG9uIChKdWFuIERpZWdvIE1lbmRvemEpMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv8SIzdlai2gL4LQ9VSMUP9zCekdSrlvc21OJt3wn6K0Z2SpbvlpwNtHvVyRIAwPNIjtMn1Omxh94wFs1t28tzvZ4nxJh9BTEYBu92cETuuU/1TXtaGu2Ilt89M3ofAWj9ExJshFHSfX+Vjo4dUsyiixT2f2dX7FJAxj4rWnC6d71LHrxoqg1Edg1bwE6F4RMH/F7XcjRmKzAhnSLpaKCLx+wjJfQve5trtDGzu9IoxVv96hCyB7h1zd7Czpi/Uz4/8sNxMH3nhy9OGV4nGeFrQZhf6BSQqtLEK4gOHn0OcbSi+7t0RLs0CP2g+UE3PtfvKyd2AFV1okK+xBFXeTOQ9luOZR6G4zbV9kphKPjT2hkpJl3TGGqxziNlqOmbYzcwLEBg7TcZNhf7jT3WslAMhxV75x84JdVKzhjEbVzFOC+8DAq4d6Nu1/xSmMF1Z5KvUisAPH0nXlpO2A45sUpdk1kMClFnT2G6UGywZHeYn/zP5zFF5mKLlDmx/KxRzqBAgMBAAGjRTBDMA4GA1UdDwEB/wQEAwICBDASBgNVHRMBAf8ECDAGAQH/AgEAMB0GA1UdDgQWBBSQt7HiiVq/SSM+Z1UXbMK0QCZ0xzANBgkqhkiG9w0BAQsFAAOCAYEANRdcjZuovqQORbaRix7yaBw84zzJECqviKK7tAf675F08nJ5AWOFyHUq0rdFZD5ZhvbjhirVLLlRTXqzgf0FBEDMf+Ng59SeR8+VrKINQSzFKhGdvyRYri+WehHETGs9HdV3CO9FcE+m9wtZbwxwJS1GyKQPwvegD5p2SJ5iExG2nZD+tkyLI0OEsp1VJQ3rGKUFzolV7X+yG/t6sB4yaHmQ/hSKs1pQGcb5nIe3gVLZFF5IJuQrE80CCvk0MlSLq1f6hmSqToVm61TMYUlSbEfYZls+U81m1nAfqYNIK4nysnkO5fVaRxgiPcl8y58T9Hp8qRQyDeFw0a70+YYFFMQ7pASPa5k22SYnQO5gHMpBMGoMBBBWo4Zs4D/zSmGOHx19CRpykvpfsymwG2wbJbU2GDg4Ut55IYd/qQTr/OjevZrd+6+nldphi59XikiAMTBO0RPZz6KM4lNXfv91IA0DlnVPcGbEZAYgiIiHPmZTOdvGW7gVRdv0cWzLTyG2</data>
+            <key>PayloadDisplayName</key>
+            <string>AgroDecide Development Root CA</string>
+            <key>PayloadIdentifier</key>
+            <string>local.agrodecide.rootca</string>
+            <key>PayloadType</key>
+            <string>com.apple.security.root</string>
+            <key>PayloadUUID</key>
+            <string>63A295FD-CC17-4F96-BCDD-DF2A383FB780</string>
+            <key>PayloadVersion</key>
+            <integer>1</integer>
+        </dict>
+    </array>
+    <key>PayloadDisplayName</key>
+    <string>AgroDecide HTTPS Certificate</string>
+    <key>PayloadIdentifier</key>
+    <string>local.agrodecide.profile</string>
+    <key>PayloadOrganization</key>
+    <string>AgroDecide</string>
+    <key>PayloadType</key>
+    <string>Configuration</string>
+    <key>PayloadUUID</key>
+    <string>D53CB146-416D-4E44-ADF1-F9B70333345E</string>
+    <key>PayloadVersion</key>
+    <integer>1</integer>
+</dict>
+</plist>
