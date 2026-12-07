@@ -256,6 +256,11 @@ class ControladorAgricolaHTTP:
 
         start_response = cors_start_response
         try:
+            # Endpoint de salud para Docker/CI: responde 200 sin autenticación
+            # ni restricción de origen (Laboratorio 8).
+            if path == "/api/v1/salud" and method == "GET":
+                return self._response(start_response, 200,
+                                      {"estado": "saludable", "servicio": "AgroDecide API"})
             if origin and origin not in allowed_origins:
                 raise ErrorAPI(403, "origen_no_permitido", "El origen del cliente no está autorizado.")
             if method == "OPTIONS" and path.startswith("/api/v2/"):
