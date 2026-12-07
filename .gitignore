@@ -27,3 +27,5 @@ node_modules/
 
 # Exported source code
 agro_signup_source.txt
+.coverage
+debug_demo.py

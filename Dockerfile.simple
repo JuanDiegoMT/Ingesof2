@@ -1,0 +1,13 @@
+# Variante de UNA sola etapa, solo para comparar tamaño contra el Dockerfile
+# multi-stage (evidencia E8). Usa la imagen completa de Python como imagen
+# final, por lo que conserva herramientas de construcción y pesa más.
+FROM python:3.12 AS runtime
+WORKDIR /app
+RUN useradd --system --uid 1001 app
+COPY requirements-2.0.txt .
+RUN pip install --no-cache-dir -r requirements-2.0.txt
+COPY . .
+RUN chmod +x docker/entrypoint.sh && chown -R app:app /app
+USER app
+EXPOSE 8001
+ENTRYPOINT ["docker/entrypoint.sh"]
