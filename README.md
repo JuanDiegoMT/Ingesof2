@@ -6,6 +6,46 @@ Entregables del Prototipo 2: [depuración con breakpoints](docs/breakpoints.md),
 
 [Repositorio de entrega](https://github.com/JuanDiegoMT/Ingesof2)
 
+## Ejecución con Docker (recomendado)
+
+Con Docker no hace falta instalar Python ni PostgreSQL en la máquina: todo corre
+en contenedores.
+
+**Requisitos:** Docker y Docker Compose (por ejemplo, Docker Desktop).
+
+```bash
+git clone https://github.com/JuanDiegoMT/Ingesof2.git
+cd Ingesof2
+cp .env.example .env            # en Windows PowerShell: Copy-Item .env.example .env
+# editar .env y completar DB_USER, DB_PASSWORD y JWT_SECRET (mínimo 32 caracteres)
+docker compose up -d --build
+```
+
+Comprobar que los servicios están arriba y revisar los registros de la API:
+
+```bash
+docker compose ps              # db debe aparecer como "healthy"
+docker compose logs api
+```
+
+- **API:** `http://localhost:8001`
+- **Endpoint de salud:** `http://localhost:8001/api/v1/salud` (responde `200` sin autenticación)
+- **Adminer** (ver la base de datos en el navegador): `http://localhost:8081`,
+  servidor `db`, con las credenciales de `.env`.
+
+Detener los servicios (conserva los datos del volumen):
+
+```bash
+docker compose down
+```
+
+> **Advertencia:** `docker compose down -v` elimina también el volumen de la base
+> de datos, por lo que se **pierden todos los datos** almacenados. Úselo solo si
+> quiere empezar con una base vacía.
+
+El archivo `.env` real nunca se sube al repositorio (está en `.gitignore`); solo
+se versiona `.env.example` con valores de ejemplo.
+
 **Integrantes**
 - Juan Diego Mendoza Torres
 - Sergio Tovar Vásquez
