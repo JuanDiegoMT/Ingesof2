@@ -1,0 +1,5 @@
+# Los scripts de shell deben conservar finales de línea LF, incluso en Windows,
+# para que funcionen dentro de contenedores Linux (evita el error
+# "env: 'bash\r': No such file or directory").
+*.sh text eol=lf
+docker/entrypoint.sh text eol=lf
