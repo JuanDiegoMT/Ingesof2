@@ -2,7 +2,9 @@
 (function (global) {
   const config = {
     BACKEND_URL:
-      global.AGRO_BACKEND_URL || "http://127.0.0.1:8001",
+      global.AGRO_BACKEND_URL || (global.location && global.location.hostname
+        ? "http://" + global.location.hostname + ":8001"
+        : "http://127.0.0.1:8001"),
   };
 
   if (typeof module !== "undefined" && module.exports) {

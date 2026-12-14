@@ -1,0 +1,180 @@
+/* Desktop presentation preserves the existing dashboard and navigation. */
+.mobile-brand, .mobile-farm-slot { display: none; }
+@media (min-width: 851px) and (pointer: fine), (min-width: 1001px) {
+  .workspace { min-width: 0; }
+  .header-right select { min-width: 0; }
+}
+
+/* Scoped desktop refinement; preserves shared DOM and mobile presentation. */
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ body {font-size:18px;line-height:1.6}
+ .workspace {background:#f3ebdd;min-height:100dvh}
+ main {max-width:1700px;padding:36px clamp(24px,3vw,64px)}
+ .topbar {height:auto;min-height:90px;gap:16px;flex-wrap:wrap;background:#fffaf0;padding:18px 36px}
+ .header-right {flex-wrap:wrap;gap:12px;font-size:16px}
+ .sidebar {background:#f8f3e8}.sidebar nav a{font-size:18px;min-height:52px}
+ .sidebar .eyebrow,.sidebar-bottom p{font-size:15px}.sidebar nav a.active{background:#dce4cd;color:#253d25}
+ h1 {font-size:36px}h2,.section-heading h2 {font-size:28px}h3{font-size:24px}
+ .eyebrow {font-size:13px;letter-spacing:.06em}.muted,.metric-foot,.example,.small{font-size:16px}
+ .panel,.metrics article{border-radius:18px;background:#fffcf5;border-color:#d4dbc9;box-shadow:0 8px 28px #253d2508}
+ .panel{padding:28px;margin-bottom:22px}.metrics{gap:22px}.metrics p{font-size:17px}.metrics strong{font-size:36px}
+ button,.button{font-size:18px;min-height:48px}input,select,textarea{font-size:18px;min-height:48px}
+ label,form label{font-size:17px}table{font-size:17px}th{font-size:16px}td,th{padding:16px 12px}
+ .table-wrap{overflow-x:auto!important;max-width:100%}.lower-grid{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
+ .page::before{content:'Representación ilustrativa';display:flex;align-items:flex-end;justify-content:flex-end;padding:16px 24px;min-height:260px;background:#dce4cd center/cover no-repeat;border-radius:22px;margin-bottom:28px;color:#253d25;font-size:16px;text-shadow:0 1px 2px #fff}
+ .hero{background:#253d25;grid-template-columns:1fr 1fr}.hero-copy{padding:36px}.hero h2{font-size:34px}.hero p{font-size:18px}.hero-art{background:url('../assets/desktop/inicio.svg') center/cover no-repeat}.hero-art>svg,.art-caption{visibility:hidden}
+ .chat-panel{max-width:100%;min-height:600px}.chat-intro p,.assistant-note p{font-size:18px}.suggestions button{font-size:16px}#chat-form{position:sticky;bottom:12px;background:var(--white);padding:12px;border-radius:12px}
+ :focus-visible{outline:3px solid #896849;outline-offset:4px}
+ html[data-agro-theme="dark"] .page::before{background-color:#253d25!important;color:#fff!important;text-shadow:0 1px 3px #000;box-shadow:inset 0 -48px 24px -12px #142117}
+ @media(max-width:1100px){.lower-grid,.assistant-layout{grid-template-columns:1fr}.header-right{max-width:100%}}
+}
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) { #inicio::before {background-image:url("../assets/desktop/inicio.svg")} }
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) { #fincas::before {background-image:url("../assets/desktop/fincas.svg")} }
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) { #sensores::before {background-image:url("../assets/desktop/sensores.svg")} }
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) { #mercado::before {background-image:url("../assets/desktop/mercado.svg")} }
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) { #asistente::before {background-image:url("../assets/desktop/asistente.svg")} }
+
+/* Realistic rendered diorama: compositor-only camera drift, no WebGL dependency. */
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ .workspace {position:relative;isolation:isolate;background:transparent!important}
+ .workspace::before {content:'';position:fixed;inset:-4%;z-index:-2;pointer-events:none;background:#536849 url('../assets/desktop/farm-realistic.jpg') center/cover no-repeat;transform:scale(1.06);animation:agro-camera-drift 28s ease-in-out infinite alternate;will-change:transform}
+ .workspace::after {content:'';position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 20%,#fff8e134 42%,transparent 65%);animation:agro-daylight-drift 34s ease-in-out infinite alternate}
+ main#contenido,.page,html[data-agro-theme="dark"] main#contenido,html[data-agro-theme="dark"] .page {background:transparent!important}
+ .page::before {display:none!important}
+ .page>.page-heading,.page>h1,.page>p,.page>.section-heading {background:#fff9eeed;color:#253d25!important;padding:18px 22px;border-radius:16px;box-shadow:0 8px 32px #17241c18}
+ .page>.page-heading h1,.page>.page-heading p,.page>.section-heading h1,.page>.section-heading h2 {color:#253d25!important}
+ .panel,.metrics article,.chat-panel,.assistant-note {background:#fff9eef2;border:1px solid #fff8e4;box-shadow:0 12px 34px #14271c20;border-radius:20px}
+ html[data-agro-theme="dark"] :is(.panel,.metrics article,.chat-panel,.assistant-note) {background:#14231df2!important;border-color:#74836c!important;box-shadow:0 12px 34px #0003!important}
+ .hero {background:#253d25ed;box-shadow:0 12px 34px #14271c2b}
+ .hero-art {background:url('../assets/desktop/farm-realistic.jpg') center/cover no-repeat;border-radius:18px;margin:20px}.hero-art>svg {visibility:hidden}
+ .topbar {background:#faf3e8f2!important;color:#253d25!important;border-bottom:1px solid #d9d7bd}
+ html[data-agro-theme="dark"] .topbar {background:#14231df2!important;color:#fff!important}
+ button,.button {border-radius:14px;box-shadow:0 3px 8px #14271c16;transition:box-shadow .18s ease,filter .18s ease}
+ button:focus-visible,.button:focus-visible {outline:3px solid #e2ad54;outline-offset:4px}
+ body.pause-motion .workspace::before,body.pause-motion .workspace::after {animation-play-state:paused!important}
+ @media(prefers-reduced-motion:reduce){.workspace::before,.workspace::after{animation:none!important;will-change:auto}button,.button{transition:none}}
+}
+@keyframes agro-camera-drift {from{transform:translate3d(-1%,0,0) scale(1.06)}to{transform:translate3d(1%,-1%,0) scale(1.12)}}
+@keyframes agro-daylight-drift {from{transform:translate3d(-4%,0,0);opacity:.5}to{transform:translate3d(4%,2%,0);opacity:.9}}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ main#contenido {padding-top:40px;padding-bottom:80px}
+ .assistant-layout {gap:28px}.chat-panel {background:#fff9eef2}
+ .sidebar {box-shadow:8px 0 32px #14231d16}
+}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ .page>.section-heading :is(h1,h2,p,.example),.page>.page-heading :is(h1,p,.eyebrow,.date){color:#253d25!important}
+ html[data-agro-theme="dark"] .page>.section-heading :is(h1,h2,p,.example),html[data-agro-theme="dark"] .page>.page-heading :is(h1,p,.eyebrow,.date){color:#253d25!important}
+ .page::before,.mobile-slides>.page::before{display:flex!important;content:'Paisaje ilustrativo';height:clamp(160px,24vh,280px);min-height:0;background:transparent!important;box-shadow:none!important;align-items:flex-end;justify-content:flex-end;padding:14px;margin-bottom:20px;color:white!important;font-size:14px;text-shadow:0 1px 4px #000}
+ html[data-agro-theme="dark"] #chat-form{background:#14231df2!important;border:1px solid #74836c}
+}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ .workspace::before {transform:translate3d(var(--landscape-x,0%),var(--landscape-y,0%),0) scale(var(--landscape-zoom,1.15));animation-name:agro-interactive-camera}
+ html[data-agro-theme="light"] :is(.agro-panda-logo,.mobile-brand img){filter:grayscale(1) sepia(.8) saturate(2) hue-rotate(45deg) brightness(.7);background:#f3ebdd;box-shadow:0 0 0 2px #71864d}
+ html[data-agro-theme="dark"] :is(.agro-panda-logo,.mobile-brand img){filter:grayscale(1) sepia(.6) saturate(1.7) hue-rotate(50deg) brightness(1.6);background:#253d25;box-shadow:0 0 0 2px #a8b974}
+ .landscape-controls{position:relative;z-index:30;color:#253d25;font-size:16px;flex-basis:auto}
+ .landscape-controls summary{cursor:pointer;list-style-position:inside;padding:10px 16px;border:1px solid #71864d;border-radius:12px;background:#f3ebdd;min-height:44px}
+ .landscape-tools{position:absolute;right:0;top:100%;margin-top:8px;width:320px;max-width:calc(100vw - 28px);max-height:65vh;overflow:auto;padding:18px;background:#fffaf2;border:1px solid #71864d;border-radius:16px;box-shadow:0 12px 40px #0004}
+ .landscape-tools label{display:block;font-size:16px;color:#253d25}.landscape-tools select{width:100%;font-size:16px;min-height:44px;margin:8px 0}
+ .landscape-drag{touch-action:none;user-select:none;cursor:grab;border:2px dashed #71864d;border-radius:12px;background:#e0e8d6;padding:18px;text-align:center;color:#253d25;min-height:80px}.landscape-drag.dragging{cursor:grabbing;background:#cbd9bb}
+ .landscape-arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.landscape-arrows button{padding:8px;min-height:48px;font-size:22px}
+ .landscape-tools input[type="range"]{width:100%;min-height:44px;margin:0;accent-color:#253d25;padding:0}.landscape-reset{width:100%;margin-top:8px}.landscape-tools .landscape-status{font-size:14px;line-height:1.4;color:#253d25;margin:14px 0 0}
+ html[data-agro-theme="dark"] .landscape-tools{background:#14231d;border-color:#a8b974}html[data-agro-theme="dark"] .landscape-tools label{color:#fff}html[data-agro-theme="dark"] .landscape-drag{background:#253d25;color:white;border-color:#a8b974}
+ html[data-agro-theme="dark"] .landscape-controls summary{background:#253d25;color:white;border-color:#a8b974}
+ @media(prefers-reduced-motion:reduce){.workspace::before{animation:none!important}}
+}
+@keyframes agro-interactive-camera {from{transform:translate3d(var(--landscape-x,0%),var(--landscape-y,0%),0) scale(var(--landscape-zoom,1.15))}to{transform:translate3d(calc(var(--landscape-x,0%) + 1%),calc(var(--landscape-y,0%) - 1%),0) scale(calc(var(--landscape-zoom,1.15) + .03))}}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ html.has-real3d .workspace::before,html.has-real3d .workspace::after{display:none!important}
+ html.has-real3d .workspace{background:#ece3cf!important}
+ html.has-real3d[data-agro-theme="dark"] .workspace{background:#19251e!important}
+ .has-real3d #landscape-controls{display:none}
+ .farm-3d{min-width:0;background:radial-gradient(ellipse at 50% 38%,#fff7df,#d7d3b4);color:#253d25;border:1px solid #e5dfc9;border-radius:26px;padding:22px;box-shadow:0 18px 50px #253d2518}
+ .farm-3d-heading{display:flex;justify-content:space-between;gap:16px;align-items:start}.farm-3d-heading p{font-size:12px;letter-spacing:.1em;margin:0 0 8px}.farm-3d-heading h2{font:400 30px/1.15 Georgia,serif;margin:0}.farm-3d-heading>span{font-size:12px;max-width:150px}
+ .farm-3d-viewport{height:450px;min-width:0;overflow:hidden}.farm-3d-viewport canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:18px}
+ .farm-3d-controls summary{cursor:pointer;padding:12px 16px;background:#f7efd9;border:1px solid #a4ad86;border-radius:12px;min-height:48px;font-size:16px}
+ .farm-3d-toolbar{display:flex;flex-wrap:wrap;gap:12px;padding:15px 0}.farm-3d-toolbar label{font-size:16px;flex:1;min-width:150px}.farm-3d-toolbar select{display:block;font-size:16px;width:100%;min-height:44px;margin:8px 0;border:1px solid #a4ad86;padding:8px;border-radius:8px;background:#fff8e7;color:#253d25}
+ .farm-3d-buttons{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}.farm-3d-buttons button{font-size:14px;padding:10px 14px;min-height:44px}
+ .farm-3d-help{font-size:14px;line-height:1.5;margin:14px 0 0;color:#41553a}
+ html[data-agro-theme="dark"] .farm-3d{background:radial-gradient(ellipse at 50% 38%,#4c5c42,#26352b);border-color:#76846a;color:white}
+ html[data-agro-theme="dark"] .farm-3d-controls summary{background:#253d25;color:white;border-color:#a8b974}
+ .has-real3d .page::before,.has-real3d .mobile-slides>.page::before{display:none!important}
+}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px){
+ html.has-real3d .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);align-items:start;gap:24px;padding:0 24px 30px}
+ .has-real3d .topbar{grid-column:1/-1;margin:0 -24px;position:sticky;top:0;z-index:10}
+ .has-real3d .farm-3d{grid-column:1;position:sticky;top:116px;margin-top:4px}
+ .has-real3d .farm-3d-viewport{height:clamp(360px,55vh,680px)}
+ .has-real3d main#contenido{grid-column:2;width:100%;padding:4px 0 0;max-width:none}
+ .has-real3d .metrics,.has-real3d .lower-grid,.has-real3d .assistant-layout{grid-template-columns:1fr}
+ .has-real3d .page-heading h1{font-size:30px}.has-real3d .page-heading .date{display:none}
+ .has-real3d .hero{grid-template-columns:1fr}.has-real3d .hero-art{display:none}.has-real3d .hero-copy{padding:24px}.has-real3d .hero h2{font-size:28px}
+ .has-real3d .assistant-note{display:none}.has-real3d .section-heading{flex-wrap:wrap}.has-real3d #chat-form{position:static}
+ @media(max-width:1150px){html.has-real3d .workspace{grid-template-columns:1fr}.has-real3d .farm-3d{position:relative;top:auto}.has-real3d main#contenido{grid-column:1}.has-real3d .farm-3d-viewport{height:430px}}
+}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ :root{--green:#69773f;--cream:#f5efe3;--white:#fff8ec;--ink:#25291f}
+ .farm-3d{border-radius:28px;border:1px solid #fff9e9;box-shadow:0 20px 38px #51432c24,inset 0 2px 0 #fff9; background:#e9e6d5}
+ .farm-3d-heading h2{font-size:30px}.farm-3d-heading p{letter-spacing:.06em}.farm-3d-heading>span{font-size:14px}
+ .farm-3d-hotspots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+ .farm-3d-hotspots .button{font-size:16px;text-align:center;min-height:56px;line-height:1.35;padding:12px;white-space:normal}
+ button,.button,.sidebar nav a[data-page]{border-radius:20px;border:1px solid #fff8;box-shadow:0 5px 0 #505a31,0 9px 16px #413a2724,inset 0 2px 1px #fff5;min-height:48px;transition:transform .15s,box-shadow .15s}
+ button:active,.button:active,.sidebar nav a[data-page]:active{transform:translateY(2px);box-shadow:0 2px 0 #505a31,0 4px 8px #413a2724}
+ button:disabled{box-shadow:none;opacity:.6;transform:none;cursor:default}
+ .sidebar nav a[data-page]{background:linear-gradient(#fffaf0,#e4d9bf);color:#344a32;padding:14px;line-height:1.3}
+ .sidebar nav a.active{background:linear-gradient(#899651,#596737)!important;color:#fff8ec!important;border:2px solid #b4bf83}
+ .sidebar nav a[data-page]>span{font-size:28px}.sidebar nav{gap:16px}
+ .panel,.metrics article{background:#fff8ec;border-radius:24px;box-shadow:0 5px 0 #c4b99d,0 14px 26px #51432c1c,inset 0 2px 0 #fff;border:1px solid #fffaf1}
+ .farm-3d-controls summary{border-radius:16px;background:#fff8ec;box-shadow:0 3px 0 #b0a58a,inset 0 2px 0 white;color:#344a32}
+ html[data-agro-theme="dark"] .farm-3d{background:#303e30;border-color:#778266;box-shadow:0 10px 24px #0003,inset 0 2px 0 #8d987155}
+ html[data-agro-theme="dark"] .panel{box-shadow:0 5px 0 #0c170f,0 10px 25px #0003!important}
+ html[data-agro-theme="dark"] .sidebar nav a[data-page]{background:linear-gradient(#49533a,#2d3d2b)!important;color:white!important}
+ html[data-agro-theme="dark"] .sidebar nav a.active{background:linear-gradient(#8a9854,#596737)!important}
+ @media(prefers-reduced-motion:reduce){button,.button{transition:none}}
+ @media(hover:hover){button:not(:disabled):hover,.button:hover{transform:translateY(-1px)}}
+}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px){.has-real3d .mobile-account:not([hidden]){display:block}.has-real3d .desktop-account-login{width:100%;margin:16px 0}.has-real3d .mobile-account .mobile-logout{width:100%}}
+
+.farm-3d-buttons button{font-size:16px;min-height:48px}.sidebar nav a>span>svg{display:block;margin:auto;max-width:100%}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px){.dictate-question{font-size:18px;min-height:56px;margin-top:16px}.voice-status{font-size:16px;line-height:1.5}#chat-form{flex-wrap:wrap}#chat-form textarea{flex:1 1 220px}#chat-form button{font-size:18px;min-height:52px;min-width:120px}}
+
+@media (min-width:851px) and (pointer:fine), (min-width:1001px) {
+ html.has-professional-art .workspace{background:#f5efe3!important}
+ html.has-professional-art[data-agro-theme="dark"] .workspace{background:#202c25!important}
+ html.has-professional-art .professional-scene{padding:0;border-radius:28px;border:1px solid #fff8ec;overflow:hidden;background:#eee3cc;box-shadow:0 7px 0 #c6b99a,0 22px 50px #4e43212b;max-height:none}
+ .professional-scene-heading{padding:26px 28px 8px;color:#25291f}.professional-scene-heading h2{font:400 36px/1.12 Georgia,serif;letter-spacing:-.035em;margin:0 0 10px}.professional-scene-heading .eyebrow{font-size:11px;margin-bottom:12px}.scene-subtitle{font-size:16px;margin:0;color:#596044}
+ .environment-figure{position:relative;margin:0;isolation:isolate;overflow:hidden;background:#e9dfc9}
+ .environment-figure picture{display:block;transform:translate(var(--art-x,0),var(--art-y,0)) scale(var(--art-scale,1));transform-origin:center;transition:transform .2s ease}
+ .environment-figure img{display:block;width:100%;height:clamp(420px,64vh,760px);object-fit:contain;object-position:center;border:0;mix-blend-mode:multiply}
+ .environment-figure figcaption{position:absolute;bottom:12px;left:16px;max-width:65%;background:#fff8ecef;color:#344a32;border-radius:12px;padding:7px 10px;font-size:11px;line-height:1.4}
+ .environment-hotspot.button{position:absolute;right:20px;bottom:65px;max-width:210px;min-height:54px;padding:14px 20px;font-size:17px;color:#fff8ec;background:linear-gradient(#82914f,#596737);border:1px solid #c4cd98;box-shadow:0 5px 0 #45532c,0 12px 20px #0003}
+ .environment-pan{position:absolute;right:16px;top:14px;background:#fff8eceb!important;color:#344a32!important;font-size:14px;min-height:44px;padding:10px 14px;box-shadow:0 4px 0 #baad8e,0 8px 18px #0002}
+ .environment-figure.exploring{touch-action:none;cursor:grab}.environment-figure.exploring:active{cursor:grabbing}
+ .environment-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:20px 24px;background:linear-gradient(#fff7eccc,#efe2c7ef),url('../assets/textures/wood/wood066-color.jpg') center/480px}
+ .environment-actions .button{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:92px;padding:12px 8px;font-size:16px;text-align:center;background:linear-gradient(#fffaf0,#e4d9bf);color:#344a32!important;box-shadow:0 5px 0 #b0a386,0 10px 17px #413a2724,inset 0 2px 0 white;border:1px solid white;border-radius:20px}
+ .environment-actions img,.sidebar nav img{filter:invert(42%) sepia(23%) saturate(756%) hue-rotate(32deg) brightness(91%)}
+ .environment-status{font-size:14px;margin:0;padding:0 24px 14px;color:#344a32}.environment-status:empty{display:none}
+ html.has-professional-art .sidebar nav a[data-page]{box-shadow:0 5px 0 #b2a68a,0 9px 18px #413a2722,inset 0 2px 0 #fff;border-radius:19px}
+ html.has-professional-art .sidebar nav a.active{box-shadow:0 5px 0 #45532c,inset 0 2px 0 #c1ca8b}
+ .sidebar nav a.active img{filter:brightness(0) invert(.94)}
+ .has-professional-art #inicio>.hero,.has-professional-art .page>.page-heading{display:none}
+ html[data-agro-theme="dark"] .professional-scene{background:#dfd3bb!important}
+ html[data-agro-theme="dark"] .professional-scene-heading :is(h2,p){color:#25291f!important}
+ html[data-agro-theme="dark"] .environment-actions .button{background:linear-gradient(#fffaf0,#e4d9bf)!important;color:#344a32!important}
+ html[data-agro-theme="dark"] .environment-figure figcaption{color:#344a32!important}
+ html[data-agro-theme="dark"] .environment-status{color:#344a32!important}
+ @media(prefers-reduced-motion:no-preference){.environment-figure:not(.exploring) picture{animation:professional-art-drift 24s ease-in-out infinite alternate}}
+ body.pause-motion .environment-figure picture{animation-play-state:paused!important}
+ @media(prefers-reduced-motion:reduce){.environment-figure picture{animation:none!important;transition:none}}
+}
+@keyframes professional-art-drift{from{transform:scale(1.015) translateY(0)}to{transform:scale(1.055) translateY(-5px)}}
+.login-environment{display:block;width:100%;height:240px;object-fit:cover;border-radius:22px;margin-bottom:20px}.has-professional-art .empty-plant{display:none}
+.has-professional-art .section-heading{background:transparent!important;box-shadow:none!important}
+.has-professional-art .mobile-account>h1,.has-professional-art .mobile-session-summary{color:#344a32!important}
