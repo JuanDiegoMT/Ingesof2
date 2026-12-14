@@ -139,7 +139,7 @@ class PruebasRentabilidadAgricolaV2(unittest.TestCase):
                     "wsgi.input":io.BytesIO(raw)})
         if token: env["HTTP_AUTHORIZATION"]="Bearer "+token
         captured={}
-        def start_response(status,headers): captured["status"]=int(status.split()[0])
+        def start_response(status, headers, exc_info=None): captured["status"]=int(status.split()[0])
         payload=b"".join(self.app(env,start_response))
         return captured["status"],json.loads(payload.decode("utf-8")) if payload else None
 
