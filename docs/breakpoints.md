@@ -83,6 +83,30 @@ la petición siguiente ya lleva `Authorization: Bearer`.
 El dato viaja: vista (6) → ViewModel (7) → repositorio y `HttpClient` →
 controlador (8) → caso de uso (9) → agregado `Sensor` (10) → repositorio SQLite (11).
 
+## Grabación adicional — petición del cliente detenida en el handler
+
+Para mostrar que el breakpoint se activa por una petición real del navegador (y
+no al ejecutar un script aparte):
+
+1. En VS Code, abre `agrodecide/http.py` y pon un breakpoint en la línea
+   `recurso = self.monitoreo.guardar(tabla, datos, identificador)`, dentro de
+   `ControladorHTTP.despachar`.
+2. Inicia **Backend: servir en modo debug** desde *Run and Debug*. Esta
+   configuración de `.vscode/launch.json` lee el `.env` local. Comprueba que
+   `AGRODECIDE_CORS_ORIGINS` incluya `http://127.0.0.1:8080` y que la cuenta
+   administradora exista en la base configurada.
+3. En otra terminal, desde la raíz del repositorio, ejecuta
+   `py -m http.server 8080 --directory frontend`. Abre
+   `http://127.0.0.1:8080/index.html` e inicia sesión en el cliente.
+4. Crea un sensor desde el formulario. La ejecución debe detenerse en
+   `despachar`; el *Call Stack* incluirá `despachar` y `__call__`, y en
+   *Variables* aparecerán `tabla = "sensores"`, `datos` con el cuerpo JSON y
+   `env["PATH_INFO"] = "/api/v1/sensores"`. En *Watch* puedes inspeccionar
+   `env["HTTP_AUTHORIZATION"]` para confirmar el encabezado Bearer.
+5. Graba esa parada, avanza con F10 y muestra que la creación termina. No
+   incluyas la contraseña ni el JWT completo en el video: si lo muestras,
+   enmascara su valor y conserva visible el prefijo `Bearer`.
+
 ## Flujo 3 — Acceso rechazado, 403 (breakpoints 12 a 14)
 
 Como agricultor, se intenta crear un sensor. La petición se rechaza en

@@ -89,7 +89,8 @@ class ControladorHTTP:
         if metodo == "DELETE":
             self.monitoreo.eliminar(tabla, identificador)
             return 204, None, []
-        recurso = self.monitoreo.guardar(tabla, leer_json(env), identificador)
+        datos = leer_json(env)
+        recurso = self.monitoreo.guardar(tabla, datos, identificador)
         if metodo == "POST":
             return 201, recurso, [("Location", f"{ruta}/{recurso['id']}")]
         return 200, recurso, []
