@@ -44,12 +44,12 @@ Cliente web en HTML + JavaScript (sin dependencias) que consume la API del backe
 
 ## Pruebas del cliente
 
-Requiere Node 18+ (usa el runner integrado `node:test` y un doble de `fetch`; no instala nada).
+Requiere Node 20+ (usa el runner integrado `node:test` y un doble de `fetch`; no instala nada).
 
 ```bash
-# desde la raíz del repo
-node --test frontend/tests/*.test.js
+# Ejecutar desde la raíz del repositorio (no desde frontend/)
+node --test "frontend/tests/*.test.js"
 ```
 
-- `tests/auth.test.js` — 3 pruebas unitarias de la lógica de presentación (ViewModel): lista vacía → estado vacío, error de red → estado error, lista con datos → estado éxito.
-- `tests/api.test.js` — 3 pruebas de integración del cliente HTTP (con interceptor de `fetch`): respuesta 200 bien mapeada, 401 manejado, token adjuntado en `Authorization`.
+El resultado debe mostrar un número mayor que cero en `ℹ tests` y `ℹ pass`.
+Si se ejecuta desde `frontend/`, use `node --test "tests/*.test.js"` en su lugar.
