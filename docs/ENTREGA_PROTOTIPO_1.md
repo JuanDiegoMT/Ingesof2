@@ -55,6 +55,7 @@ El alcance inicial corresponde a una instalación local con un catálogo compart
 | HU-09 | Como agricultor, quiero consultar producción histórica por cultivo y municipio, para conocer el contexto productivo de mi zona. |
 | HU-10 | Como agricultor, quiero consultar la estimación del siguiente precio observado de mi variedad de tomate en un mercado, para preparar la venta. |
 | HU-11 | Como agricultor, quiero preguntar en español por el significado de una medición o predicción, para interpretar la información disponible. |
+| HU-12 | Como agricultor, quiero consultar y seleccionar las fincas asociadas a mi cuenta, para acceder a su información, consultar sus parcelas y gestionar sus recursos agrícolas. |
 
 **INVEST.** Cada historia tiene un resultado de usuario verificable con datos de prueba preexistentes o preparados por separado (*Independent*, *Testable*). La interfaz y el algoritmo admiten ajustes sin modificar el resultado esperado (*Negotiable*). Las frases explicitan el beneficio (*Valuable*). El alcance queda delimitado por un recurso, una vista o una consulta de solo lectura y recibe una estimación relativa (*Estimable*, *Small*). HU-06 y HU-07 se desarrollan y prueban por operación, manteniendo la misma finalidad de administración.
 
