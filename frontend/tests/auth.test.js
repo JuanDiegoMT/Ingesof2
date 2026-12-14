@@ -31,3 +31,27 @@ test("una lista con datos produce el estado 'exito'", async () => {
   assert.strictEqual(vm.estado, "exito");
   assert.strictEqual(vm.lista.length, 1);
 });
+
+test("un login con credenciales incorrectas (401) deja AuthService en 'error' sin token", async () => {
+  // Arrange
+  const { AuthService } = require("../js/auth.js");
+  const { ApiError } = require("../js/api.js");
+  let tokenGuardado = "sin-cambios";
+  const httpFake = {
+    post: async () => {
+      throw new ApiError(401, "credenciales_invalidas", "El correo o la contraseña es incorrecto.");
+    },
+    setToken: (t) => {
+      tokenGuardado = t;
+    },
+  };
+  const auth = new AuthService(httpFake);
+
+  // Act
+  await assert.rejects(() => auth.iniciarSesion("agricultor@example.invalid", "incorrecta-1234"));
+
+  // Assert
+  assert.strictEqual(auth.estado, "error");
+  assert.strictEqual(auth.mensaje, "Correo o contraseña incorrectos.");
+  assert.strictEqual(tokenGuardado, "sin-cambios");
+});

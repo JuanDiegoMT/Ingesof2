@@ -8,14 +8,13 @@ Ingeniería de Sistemas y Computación · Ingeniería de Software II (2016702) �
 
 | Campo | Información |
 |---|---|
-| Integrante 1 | Oscar Daniel Aguas Quiroz C.C 1102577573 |
-| Integrante 2 | [Nombre y documento por confirmar] |
-| Integrante 3 | [Nombre y documento por confirmar] |
-| Integrante 4 | [Nombre y documento por confirmar] |
-| Integrante 5 | [Nombre y documento, si aplica] |
-| Grupo | [Por confirmar] |
-| Fecha establecida por la guía | 11 de noviembre de 2026 |
-| Fecha efectiva de entrega | [Por confirmar] |
+| Integrante 1 | Oscar Daniel Aguas Quiroz  |
+| Integrante 2 | Juan Diego Mendoza Torres |
+| Integrante 3 | Sergio Tovar Vasquez |
+| Integrante 4 | Nicolas Arturo Jaramillo Garrido |
+| Integrante 5 | Jorge Andres Hernandez Garcia |
+
+
 
 ## Resumen ejecutivo
 
@@ -145,7 +144,7 @@ Estimación preliminar en escala Fibonacci de Planning Poker. Un valor de 2 repr
 | HU-10 | Precio mayorista | 8 | Media | MVP semestre | Investigación |
 | HU-11 | Asistente con fuentes | 8 | Media | MVP semestre | Diseño |
 
-El repositorio indicado es [JuanDiegoMT/Ingesof2](https://github.com/JuanDiegoMT/Ingesof2). Para publicar el tablero se requiere crear un issue por historia, cargar los criterios, configurar campos de puntos, prioridad, versión y estado, y enlazar el tablero en el README con el acceso acordado por el equipo.
+El repositorio indicado es [JuanDiegoMT/Ingesof2](https://github.com/JuanDiegoMT/Ingesof2).
 
 ## 2. Experiencia de usuario
 
@@ -428,38 +427,7 @@ El [.gitignore](../.gitignore) excluye bases de trabajo, cachés y archivos de c
 
 El cuerpo principal sigue la numeración de la guía. Incluye portada, visión, requisitos, experiencia de usuario, diseño, seguridad, proceso de equipo y sustentación. La evaluación y lista de verificación aparecen antes de los anexos. La metodología, evidencia técnica, decisiones y riesgos quedan después del corte de anexos para exportar el cuerpo por separado. Se recomienda A4, tipografía de 10,5 a 11 puntos y orientación vertical, con los diagramas Mermaid convertidos a gráficos para la copia en PDF. La decisión de concentrar el prototipo en el monitoreo local reduce dependencias. Sus riesgos principales son la continuidad de las series, la escala del almacenamiento local y la trazabilidad de las predicciones. El Prototipo 2 debe incorporar el cliente y evaluar una sonda observada antes de publicar pronósticos. Una exportación de prueba en A4 ocupó 14 páginas, con portada y diagramas y antes del corte de anexos.
 
-### 6(b). Sustentación de 15 minutos
 
-| Tiempo | Desarrollo | Evidencia preparada |
-|---|---|---|
-| 0:00–5:00 | Visión, roles, historias del MVP, recorrido de humedad, arquitectura y agregado | Story map, wireframe y diagramas de §3 |
-| 5:00–10:00 | Registrar agricultor, iniciar sesión, consultar recurso protegido, intentar escritura con ese token y mostrar 403, abrir documentación API | Colección, servidor local, cuenta administrativa preparada y OpenAPI |
-| 10:00–15:00 | Preguntas técnicas a cualquier integrante | Respuestas siguientes y anexos |
-
-La asistencia de todos los integrantes es obligatoria y la calificación de la sustentación es individual. Conviene preparar una base de demostración separada con una sonda y una lectura, generar credenciales exclusivas de ese entorno y comprobar previamente CORS y el puerto local.
-
-| Pregunta | Respuesta de sustentación |
-|---|---|
-| ¿Qué protege el agregado? | La lectura pertenece a una sonda existente y sigue una unidad y un instante inequívocos. SQLite protege unicidad y referencialidad entre escrituras. |
-| ¿Dónde aporta SOLID? | La representación HTTP se cambia en transporte. La persistencia queda en el repositorio que recibe el caso de uso. |
-| ¿Cómo se distingue 401 de 403? | Se valida primero el JWT y se identifica la cuenta. La falta de identidad produce 401. El rol autenticado que carece de acceso obtiene 403. |
-| ¿Por qué PUT y DELETE? | PUT reemplaza la representación identificada. DELETE elimina el recurso y responde sin cuerpo cuando la regla de integridad lo permite. |
-| ¿Qué aportan GoF y el monolito modular? | Strategy conserva el contrato al comparar modelos. Adapter normaliza fuentes. El monolito mantiene un despliegue local simple con límites definidos entre módulos. |
-| ¿Cómo evita fuga el predictor? | La entrada termina en el corte, la etiqueta pertenece al futuro y las particiones se ordenan por los cortes de disponibilidad de etiquetas. Las transformaciones se ajustan dentro del entrenamiento. |
-| ¿Cómo se interpreta el piloto SIPSA? | Los resultados pertenecen a esa serie semanal y período. La comparación de MAE y RMSE ayuda a distinguir error típico y sensibilidad a errores grandes. |
-
-## 7. Criterios de evaluación
-
-| Criterio | Peso | Requisitos | Evidencia | Estado | Pendientes |
-|---|---:|---|---|---|---|
-| Requisitos | 20 % | INVEST, criterios, MVP y estimación | §1 | Parcial | Confirmar Planning Poker y publicar tablero |
-| Experiencia de usuario | 10 % | Wireframes web y móvil, recorrido y cliente | §2 | Parcial | URL de solo lectura |
-| Diseño | 25 % | Arquitectura, DDD, SOLID, GoF y calidad | §3 | Documentado | Validar metas de desempeño y disponibilidad |
-| API segura | 30 % | OpenAPI, CRUD, JWT, roles y pruebas | §4 y anexo C | Verificado para P1 | Despliegue TLS, sesión gráfica de Postman y operaciones futuras del MVP |
-| Repositorio y proceso | 5 % | README, acceso, ramas e historial | §5 | Parcial | Integrantes, revisiones y auditoría histórica |
-| Sustentación | 10 % | Demostración y preguntas | §6 | Preparación documentada | Ensayo y sustentación con el equipo |
-
-La rúbrica se expresa sobre 5,0 en la guía y sus pesos suman 100 %. El estado de evidencia de esta tabla carece de equivalencia con una nota oficial.
 
 ## 8. Lista de verificación
 

@@ -1,109 +1,151 @@
-# Depuración con breakpoints — AgroDecide P2
+# Validación de flujos con breakpoints — AgroDecide P2
 
-**Integrante 5** · rama `depuracion-docs`
+**Responsable:** Jorge Andrés Hernández García (Integrante 5)
 
-Este documento recorre tres flujos del sistema con breakpoints repartidos entre
-cliente (JavaScript, depurador de VS Code / Chrome DevTools) y backend (Python,
-depurador de VS Code / `pdb`). Incluye al menos un breakpoint **condicional** y
-un **logpoint**, la depuración de una prueba, y un **hallazgo** documentado con
-su corrección, el commit y la prueba que lo evita en el futuro.
+Sesión de depuración de punta a punta: el backend corre en modo debug en VS Code
+y el cliente en Chrome con DevTools (pestaña *Sources*), de modo que una sola
+acción del usuario se sigue desde la interfaz hasta el repositorio.
 
-## Entorno de depuración
+## Entorno
 
-- **Backend:** Python 3.14. Depurador integrado de VS Code (extensión Python) o
-  `python -m pdb`. Los breakpoints se ponen en `agrodecide/*.py`.
-- **Cliente:** Node.js 26 para las pruebas (`node --test`) y Chrome DevTools
-  para el código del navegador (`frontend/js/*.js`). Los breakpoints del cliente
-  se ponen en los `.js` servidos a la página o en los archivos de prueba.
-- **Cómo activar un breakpoint condicional / logpoint en VS Code:** clic
-  derecho sobre el punto rojo del margen → *Edit Breakpoint* → *Expression*
-  (condicional) o *Log Message* (logpoint).
+- **Backend:** VS Code con la extensión Python (debugpy), configuración
+  *Backend: servir en modo debug* de [`.vscode/launch.json`](../.vscode/launch.json),
+  que lee las variables de un `.env` local (no versionado).
+- **Cliente:** Chrome DevTools → *Sources* → `127.0.0.1:8080/js/…`.
+- **Datos:** base SQLite desechable, una cuenta administradora creada por CLI y
+  una cuenta agricultora registrada desde el cliente. Los tokens y contraseñas no
+  aparecen en las capturas.
+- **Condicional / logpoint:** clic derecho sobre el número de línea →
+  *Add conditional breakpoint…* o *Add logpoint…* (igual en VS Code y DevTools).
+- **Antes de empezar en Chrome:** pestaña *Network* con *Disable cache* activado,
+  recarga con Ctrl+Shift+R y, en el panel *Breakpoints*, clic derecho →
+  *Remove all breakpoints*. Chrome guarda los breakpoints de sesiones anteriores y
+  los reubica en otras líneas cuando el archivo cambia.
+- En cada parada se leen los valores en *Watch* (las expresiones de la tabla) y en
+  *Variables* / *Scope*, se revisa el *Call Stack* y se avanza con *Step Over* (F10)
+  o se entra con *Step Into* (F11). En Python, `usuario` es una fila de SQLite
+  (`sqlite3.Row`): sus campos se leen en *Watch* con `usuario["rol"]`, no
+  desplegándolo en *Variables*.
 
-## Tabla de puntos de validación (10 breakpoints)
+## Tabla de puntos de validación
 
-| # | Flujo | Capa | Archivo:línea | Tipo | Expresión / mensaje | Qué se valida |
+Líneas del código de la rama `fix/estados-cliente-y-depuracion` a partir del commit
+`a18355f` (cliente con el panel de detalle). La etiqueta `v0.2.0` anterior apunta a
+un código más viejo, donde estas líneas no coinciden.
+
+| # | Flujo | Capa | Ubicación | Tipo | Expresiones en *Watch* → valor esperado | Valor observado |
 |---|---|---|---|---|---|---|
-| 1 | Login | Cliente | `frontend/js/auth.js` → `iniciarSesion`, línea del `await this.http.post(...)` | Normal | — | El correo y la contraseña llegan al servicio antes de salir a la red. |
-| 2 | Login | Cliente | `frontend/js/api.js` → `request`, línea `if (this._token) headers["Authorization"]...` | Logpoint | `Enviando {metodo} {ruta} token={!!this._token}` | Se confirma que la primera petición de login sale **sin** token. |
-| 3 | Login | Backend | `agrodecide/http.py` → `despachar`, rama `"/auth/login"` | Normal | — | La ruta de login entra al caso de uso `iniciar_sesion`. |
-| 4 | Login | Backend | `agrodecide/aplicacion.py` → `Identidad.iniciar_sesion`, línea del `if not self.contrasenas.verificar(...)` | Condicional | `usuario is None` | Se detiene **solo** cuando el correo no existe, para observar el uso del `hash_ficticio` (defensa de tiempo constante). |
-| 5 | Login | Backend | `agrodecide/seguridad.py` → `Tokens.emitir` | Normal | — | Se inspecciona `exp = ahora + self.vigencia` (900 s) al emitir el token. |
-| 6 | Crear recurso | Cliente | `frontend/js/sensores.js` → `SensoresViewModel.crear` | Normal | — | El objeto `sensor` tiene `nombre`, `ubicacion`, `profundidad_cm` antes de delegar al repositorio. |
-| 7 | Crear recurso | Backend | `agrodecide/http.py` → `despachar`, línea `self.identidad.autorizar(usuario, "administrador")` | Normal | — | Antes de escribir, se exige rol administrador (POST/PUT/DELETE). |
-| 8 | Crear recurso | Backend | `agrodecide/aplicacion.py` → `Monitoreo.guardar`, línea `recurso = self.modelos[tabla].desde_json(datos)` | Condicional | `tabla == "mediciones"` | Se observa la validación de dominio **solo** para mediciones (rango de humedad, formato RFC 3339). |
-| 9 | Acceso rechazado | Backend | `agrodecide/aplicacion.py` → `Identidad.autorizar`, línea del `raise ErrorAPI(403, ...)` | Normal | — | Un agricultor que intenta POST recibe 403 `permiso_insuficiente`. |
-| 10 | Acceso rechazado | Cliente | `frontend/js/api.js` → `request`, línea `if (resp.status === 403 && this.onSinPermiso)` | Normal | — | El 403 del backend dispara el callback `onSinPermiso` y lanza `ApiError`. |
+| 1 | Login | Cliente · vista | `frontend/js/app.js:32` | Normal | `$("correo").value` → correo del administrador | `$("correo").value` = `"admin@example.invalid"`; Call Stack: `(anonymous)` en app.js:32 |
+| 2 | Login | Cliente · HTTP | `frontend/js/api.js:37` | **Logpoint** ``` `${metodo} ${ruta} token=${!!this._token}` ``` | Consola: `POST /api/v1/auth/login token=false` y luego `GET /api/v1/sensores… token=true` | Consola: `POST /api/v1/auth/login token=false` y luego `GET /api/v1/sensores?limite=50 token=true` |
+| 3 | Login | Backend · controlador | `agrodecide/http.py:70` | Normal | `metodo` → `"POST"`; `ruta` → `"/api/v1/auth/login"` | `metodo` = `'POST'`, `ruta` = `'/api/v1/auth/login'`; Call Stack: `despachar` (http.py:70) ← `__call__` (http.py:112) |
+| 4 | Login | Backend · caso de uso | `agrodecide/aplicacion.py:22` | Normal | `usuario["rol"]` → `"administrador"`; `usuario["id"]` → entero > 0 | `usuario["rol"]` = `'administrador'`, `usuario["id"]` = `1`; Call Stack: `iniciar_sesion` (aplicacion.py:22) ← `despachar` (http.py:70) ← `__call__` (http.py:112) |
+| 5 | Login | Cliente · servicio | `frontend/js/auth.js:21` | Normal | `r.access_token.slice(0, 3)` → `"eyJ"`; `r.expires_in` → `900` | `r.access_token.slice(0, 3)` = `"eyJ"`, `r.expires_in` = `900` |
+| 6 | Crear | Cliente · vista | `frontend/js/app.js:82` | Normal | `sensor` → `{nombre, ubicacion, profundidad_cm: 15}` | `sensor` = `{nombre: "Sonda debug", ubicacion: "Parcela 1", profundidad_cm: 15}`; la vista muestra "Guardando…" |
+| 7 | Crear | Cliente · presentación | `frontend/js/sensores.js:39` | Normal | `this.estadoFormulario` → `"cargando"`; con *Step Into* (F11) se entra a `SensorRepositorio.crear` y luego a `HttpClient.request` | La vista muestra "Guardando…" (`estadoFormulario` en `"cargando"`) |
+| 8 | Crear | Backend · controlador | `agrodecide/http.py:92` | Normal | `tabla` → `"sensores"`; `identificador` → `None`; `usuario["rol"]` → `"administrador"` | `tabla` = `'sensores'`, `identificador` = `None`, `usuario["rol"]` = `'administrador'`; Call Stack: `despachar` (http.py:92) ← `__call__` (http.py:112) |
+| 9 | Crear | Backend · caso de uso | `agrodecide/aplicacion.py:44` | **Condicional** `tabla == "sensores"` | `datos` → diccionario con `nombre`, `ubicacion` y `profundidad_cm` | `tabla` = `'sensores'`, `datos` = `{'nombre': 'Sonda debug', 'ubicacion': 'Parcela 1', 'profundidad_cm': 15}`; Call Stack: `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) |
+| 10 | Crear | Backend · dominio | `agrodecide/dominio.py:43` | Normal | `datos["profundidad_cm"]` → `15` (rango permitido: 0.1 a 1000) | `datos["profundidad_cm"]` = `15`; Call Stack: `desde_json` (dominio.py:43) ← `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) |
+| 11 | Crear | Backend · repositorio | `agrodecide/repositorio.py:94` | Normal | Al detenerse `identificador` → `None`; tras *Step Over* (F10) → el id nuevo (entero > 0) | Al detenerse `identificador` = `None`; tras *Step Over* `identificador` = `3` (el sensor nuevo, id 3) |
+| 12 | 403 | Backend · caso de uso | `agrodecide/aplicacion.py:33` | **Condicional** `usuario["rol"] != rol` | `usuario["rol"]` → `"agricultor"`; `rol` → `"administrador"`. Con el administrador no se detiene | `usuario["rol"]` = `'agricultor'` (`usuario["id"]` = `2`), `rol` = `'administrador'`; Call Stack: `autorizar` (aplicacion.py:33) ← `despachar` (http.py:88) |
+| 13 | 403 | Backend · controlador | `agrodecide/http.py:114` | Normal | `error.estado` → `403`; `error.codigo` → `"permiso_insuficiente"`; en *Call Stack* no aparece `guardar` | `error.estado` = `403`, `error.codigo` = `'permiso_insuficiente'`; Call Stack: `__call__` (http.py:114) ← `main`, sin `guardar` |
+| 14 | 403 | Cliente · HTTP | `frontend/js/api.js:62` | **Condicional** `resp.status === 403` | `resp.status` → `403`; `err.mensaje` → `"El rol no tiene permiso para esta operación."` | `resp.status` = `403`, `err.mensaje` = `"El rol no tiene permiso para esta operación."` |
 
-## Flujo 1 — Login correcto e incorrecto
+### Evidencias
 
-1. Breakpoint **#1** (`auth.js`): se verifica que `correo`/`contrasena` llegan al
-   servicio y que la vista no llama directamente a `api.js`.
-2. Logpoint **#2** (`api.js`): la consola muestra `token=false` en la petición de
-   login, confirmando que el primer intento sale sin `Authorization`.
-3. Breakpoint **#3** (`http.py`): la solicitud entra por la rama `/auth/login`.
-4. Breakpoint condicional **#4** (`aplicacion.py`, `usuario is None`): con un
-   correo inexistente el depurador se detiene y se observa que `hash_guardado`
-   toma `self.hash_ficticio`. Con un correo válido **no** se detiene, lo que
-   demuestra que la condición filtra bien.
-5. Breakpoint **#5** (`seguridad.py`): al autenticar bien, se inspecciona el
-   `exp` del token (900 s = 15 min).
+Capturas en [`docs/evidencias/depuracion/`](evidencias/depuracion/). Las
+contraseñas, el hash y los tokens aparecen tapados con la marca `[oculto]`.
 
-## Flujo 2 — Crear recurso (POST /sensores como administrador)
+| # | Captura |
+|---|---|
+| 1 | ![BP1 app.js:32](evidencias/depuracion/bp01-login-app-js-32.png) |
+| 2 | ![BP2 logpoint api.js:37](evidencias/depuracion/bp02-logpoint-api-js-37.png) |
+| 3 | ![BP3 http.py:70](evidencias/depuracion/bp03-login-http-py-70.png) |
+| 4 | ![BP4 aplicacion.py:22](evidencias/depuracion/bp04-login-aplicacion-py-22.png) |
+| 5 | ![BP5 auth.js:21](evidencias/depuracion/bp05-login-auth-js-21.png) |
+| 6 | ![BP6 app.js:82](evidencias/depuracion/bp06-crear-app-js-82.png) |
+| 7 | ![BP7 sensores.js:39](evidencias/depuracion/bp07-crear-sensores-js-39.png) |
+| 8 | ![BP8 http.py:92](evidencias/depuracion/bp08-crear-http-py-92.png) |
+| 9 | ![BP9 aplicacion.py:44](evidencias/depuracion/bp09-crear-aplicacion-py-44.png) |
+| 10 | ![BP10 dominio.py:43](evidencias/depuracion/bp10-crear-dominio-py-43.png) |
+| 11 | ![BP11 repositorio.py:94](evidencias/depuracion/bp11-crear-repositorio-py-94.png) ![BP11 tras Step Over](evidencias/depuracion/bp11-crear-repositorio-step-over.png) |
+| 12 | ![BP12 aplicacion.py:33](evidencias/depuracion/bp12-403-aplicacion-py-33.png) |
+| 13 | ![BP13 http.py:114](evidencias/depuracion/bp13-403-http-py-114.png) |
+| 14 | ![BP14 api.js:62](evidencias/depuracion/bp14-403-api-js-62.png) |
 
-1. Breakpoint **#6** (`sensores.js`): el viewmodel recibe el objeto a crear.
-2. Breakpoint **#7** (`http.py`): se confirma el paso por `autorizar(usuario,
-   "administrador")` antes de cualquier escritura.
-3. Breakpoint condicional **#8** (`aplicacion.py`, `tabla == "mediciones"`): se
-   usa para saltar sensores y detenerse solo al crear mediciones, inspeccionando
-   la normalización de `instante` a UTC y la validación de `humedad_pct`.
+## Flujo 1 — Inicio de sesión exitoso (breakpoints 1 a 5)
 
-## Flujo 3 — Acceso rechazado (agricultor hace POST /sensores)
+Como administrador. El token se recibe en `auth.js` (5), queda en
+`HttpClient._token` (memoria, no `localStorage`) y el logpoint (2) confirma que
+la petición siguiente ya lleva `Authorization: Bearer`.
 
-1. Breakpoint **#9** (`aplicacion.py`): `usuario["rol"] == "agricultor"` y el
-   código lanza `ErrorAPI(403, "permiso_insuficiente", ...)`.
-2. Breakpoint **#10** (`api.js`): el cliente recibe `status === 403`, ejecuta
-   `onSinPermiso(err.mensaje)` y relanza `ApiError`, dejando la pantalla en
-   estado de error sin cerrar la sesión.
+## Flujo 2 — Crear un sensor (breakpoints 6 a 11)
 
-## Depuración de una prueba
+El dato viaja: vista (6) → ViewModel (7) → repositorio y `HttpClient` →
+controlador (8) → caso de uso (9) → agregado `Sensor` (10) → repositorio SQLite (11).
 
-Se depuró `tests/doubles/test_casos_uso.py::PruebasMonitoreo.test_guardar_datosInvalidos_noTocaElRepositorio`
-poniendo un breakpoint en `agrodecide/aplicacion.py` → `Monitoreo.guardar`, en la
-línea `recurso = self.modelos[tabla].desde_json(datos)`.
+## Flujo 3 — Acceso rechazado, 403 (breakpoints 12 a 14)
 
-Comando con depurador de terminal:
+Como agricultor, se intenta crear un sensor. La petición se rechaza en
+`Identidad.autorizar` (12), **antes** de `Monitoreo.guardar`, porque
+`http.py:88` autoriza antes de leer el cuerpo. El controlador la convierte en
+`{"error": {"codigo", "mensaje"}}` (13) y el cliente la recibe en `api.js` (14),
+que dispara el aviso de permiso insuficiente sin cerrar la sesión.
 
-```bash
-py -m pdb -m unittest tests.doubles.test_casos_uso.PruebasMonitoreo.test_guardar_datosInvalidos_noTocaElRepositorio
-```
+## Depuración de una prueba de integración
 
-Observación: con `profundidad_cm = -1`, `desde_json` lanza `ErrorAPI(400,
-"entrada_invalida")` **antes** de llegar a `self.repositorio.guardar(...)`. Al
-continuar, `repositorio.guardar.assert_not_called()` pasa. Esto confirma, paso a
-paso, la regla "no se guarda nada si una validación falla".
+Configuración *Prueba de integración: CRUD de sensor y medición* de
+`.vscode/launch.json`, que ejecuta en modo debug
+`tests.test_api.PruebasAPI.test_crud_y_consistencia_sensor_medicion` con un
+breakpoint en `agrodecide/aplicacion.py:44` (`Monitoreo.guardar`).
 
-## Hallazgo documentado
+Observado: `tabla` = `'sensores'`; tras *Step Over*, `type(recurso).__name__` = `'Sensor'`.
+Call Stack: `guardar` (aplicacion.py:44) ← `despachar` (http.py:92) ← `__call__` (http.py:112)
+← `solicitar` (test_api.py:57) ← `test_crud_y_consistencia_sensor_medicion` (test_api.py).
 
-- **Defecto observado durante la depuración (Flujo 3, breakpoint #10):** cuando
-  el backend respondía 403, el cliente sí lanzaba `ApiError`, pero una pantalla
-  que no definía el callback `onSinPermiso` dejaba al usuario sin ningún mensaje
-  visible; el error quedaba solo en consola. El breakpoint mostró que
-  `this.onSinPermiso` era `null` y la rama no se ejecutaba.
-- **Corrección:** asegurar que el `HttpClient` se construya siempre con
-  `onSinPermiso` y que, en su ausencia, el `ApiError` relanzado llegue al estado
-  `error` de la vista (helper `estadoError`) para que el mensaje sea visible.
-- **Commit:** `fix(cliente): mostrar mensaje visible cuando el backend responde 403`
-  (rama `depuracion-docs`).
-- **Prueba que lo evita en el futuro:** la prueba de integración del cliente
-  *"una respuesta 401 lanza ApiError y dispara onNoAutenticado"*
-  (`frontend/tests/api.test.js`) cubre el patrón de callbacks de
-  autenticación/autorización; se recomienda replicarla para 403 con un
-  `onSinPermiso` espía que verifique que el mensaje se propaga. En el backend, la
-  prueba `test_401_403_y_endpoints_exclusivos` (`tests/test_api.py`) ya fija el
-  contrato: un agricultor que hace POST recibe 403 con cuerpo
-  `{error:{codigo,mensaje}}`.
+![Prueba de integración detenida en aplicacion.py:44](evidencias/depuracion/prueba-integracion-aplicacion-py-44.png)
 
-> Nota: el nombre del commit del hallazgo debe corresponder a un commit real de
-> la rama. Si el equipo decide no introducir el defecto de forma artificial,
-> reemplacen este hallazgo por uno encontrado realmente durante la sesión de
-> depuración y actualicen el hash/commit.
+## Hallazgo
+
+**Defecto.** Al pulsar **Ver** sobre un sensor que ya no existe (otra sesión lo
+había eliminado) o con el servidor caído, la interfaz no mostraba nada: ni el
+detalle ni un mensaje de error.
+
+**Cómo se encontró.** Sesión de depuración en Chrome DevTools sobre el código
+anterior (`frontend/js/app.js`, commit `a30db0d`):
+
+1. Como administrador se creó el sensor "Sonda debug" y, desde otra ventana, se eliminó.
+2. En la primera ventana, sin recargar, se pulsó **Ver**.
+3. Breakpoint en la línea 143, dentro del `catch` del botón Ver
+   (`if (e.status === 403) mostrarSinPermiso();`), con las expresiones
+   `e.status` y `e.message` en *Watch*.
+
+| Expresión | Valor esperado | Valor observado |
+|---|---|---|
+| `e.status` | 403 o un error manejado | `404` |
+| `e.message` | Mensaje visible para el usuario | `"El recurso solicitado no existe."` |
+| Pantalla tras *Step Over* (F10) | Mensaje de error | Sin cambios: el depurador salta a la línea 145 y no se muestra nada |
+
+La condición del `catch` solo atendía el 403, así que cualquier otro error (404,
+falta de conexión) se descartaba en silencio. Además, el detalle se mostraba con
+`alert()`, sin estados de cargando ni de error.
+
+![Hallazgo: depurador detenido en app.js:143 con e.status = 404](evidencias/depuracion/hallazgo-antes.png)
+
+![Hallazgo: tras Step Over el depurador salta a la línea 145 y la pantalla no cambia](evidencias/depuracion/hallazgo-antes-step-over.png)
+
+**Corrección.**
+- `0af3e24` `feat(cliente): estados de detalle y de formulario en SensoresViewModel`:
+  `verDetalle(id)` guarda el resultado en `estadoDetalle` y ningún error se descarta.
+- `a18355f` `fix(cliente): detalle en panel con cargando/vacío/error/éxito y estados del formulario de crear`:
+  panel de detalle en lugar de `alert()`.
+
+Tras la corrección, el mismo escenario muestra *"El sensor no existe o ya fue
+eliminado (404)."* en el panel de detalle.
+
+![Hallazgo corregido: el panel muestra el error 404](evidencias/depuracion/hallazgo-despues.png)
+
+**Prueba que evita que vuelva.** `c26465c`
+`test(cliente): pruebas del detalle y del formulario; regresión del error descartado al ver un sensor`:
+`ver el detalle de un sensor inexistente (404) deja el detalle en 'error' con mensaje`
+y `ver el detalle sin conexión con el servidor deja el detalle en 'error'`
+(`frontend/tests/detalle.test.js`).
