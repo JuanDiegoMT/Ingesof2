@@ -16,3 +16,10 @@ postman/
 *.db
 *.backup
 *.dump
+
+# AgroDecide RAG data
+ml/rag/data/raw/
+ml/rag/data/processed/
+ml/rag/data/chunks/
+ml/rag/data/embeddings/
+ml/rag/models/
