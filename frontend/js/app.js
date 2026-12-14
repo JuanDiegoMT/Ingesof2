@@ -7,7 +7,7 @@
   const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=v=>number(v)===null?'—':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(Number(v));
   const money=(v,c='COP')=>number(v)===null?'—':new Intl.NumberFormat('es-CO',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v));
-  const table=(heads,rows)=>rows.length?'<div class="table-wrap" style="overflow-x:auto"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">No hay registros.</p>';
+  const table=(heads,rows)=>rows.length?'<div class="table-wrap" style="overflow-x:auto"><table><thead><tr>'+heads.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td data-label="'+esc(heads[i])+'">'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">No hay registros.</p>';
   const panel=(title,body)=>'<article class="panel"><h2>'+esc(title)+'</h2>'+body+'</article>';
   const metric=(label,value,note)=>'<article><p>'+esc(label)+'</p><strong>'+esc(value)+'</strong><span class="metric-foot">'+esc(note)+'</span></article>';
   function chart(rows,key,label,unit,dateKey){

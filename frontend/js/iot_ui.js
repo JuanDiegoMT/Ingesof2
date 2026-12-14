@@ -4,7 +4,7 @@ function mount({host,http,farm,plots,sensors,refresh,current}){
   host.replaceChildren();
   const base='/api/v2/farms/'+encodeURIComponent(farm);
   const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
-  const panel=el('article');panel.className='panel';host.append(panel);
+  const panel=el('article');panel.className='panel';panel.dataset.iotPanel='true';host.append(panel);
   panel.append(el('h2','Gestionar dispositivos y mediciones'));
   const status=el('p');status.setAttribute('role','status');status.dataset.iotStatus='true';panel.append(status);
   panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();}});
