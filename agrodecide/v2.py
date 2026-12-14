@@ -25,8 +25,12 @@ from .inventario_agricola import InventarioAgricola
 from .actividades_agricolas import ActividadesAgricolas
 from .mercado_csv import MercadoCSV
 from .iot_crud import handle as handle_iot
+from .ai_handler import AIHandler
 
 
+AI_RETRIEVE_ROUTE = "/api/v2/ai/retrieve"
+AI_QUESTIONS_ROUTE = "/api/v2/ai/questions"
+AI_QUESTION_ROUTE = re.compile(r"^/api/v2/ai/questions/([1-9][0-9]*)$")
 FARM_ROUTE = re.compile(r"^/api/v2/farms/([1-9][0-9]*)(?:/(plots|crop-cycles|transactions|sales|customers|financial-summary|crop-profitability))?$")
 CROP_VARIETIES_ROUTE = re.compile(r"^/api/v2/crops/([1-9][0-9]*)/varieties$")
 CYCLE_ROUTE = re.compile(r"^/api/v2/crop-cycles/([1-9][0-9]*)(?:/(harvests))?$")
@@ -61,6 +65,7 @@ class ControladorAgricolaHTTP:
         self.inventario = InventarioAgricola(database_dsn)
         self.actividades = ActividadesAgricolas(database_dsn)
         self.mercado = MercadoCSV()
+        self.ai = AIHandler(database_dsn)
 
     @staticmethod
     def _json_body(env):
@@ -600,6 +605,27 @@ class ControladorAgricolaHTTP:
                 if method == "DELETE":
                     return self._response(start_response, 200,
                         self.operaciones.eliminar_transaccion(user["user_id"], transaction_id))
+
+            if path.startswith("/api/v2/ai/"):
+                user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
+                self.identidad.autorizar(user, "agricultor")
+                # POST /api/v2/ai/retrieve
+                if path == AI_RETRIEVE_ROUTE and method == "POST":
+                    result = self.ai.handle_retrieve(self._json_body(env), user)
+                    return self._response(start_response, 200, result)
+                # POST /api/v2/ai/questions
+                if path == AI_QUESTIONS_ROUTE and method == "POST":
+                    result = self.ai.handle_create_question(self._json_body(env), user)
+                    return self._response(start_response, 201, result)
+                # GET /api/v2/ai/questions/{id}
+                match = AI_QUESTION_ROUTE.fullmatch(path)
+                if match and method == "GET":
+                    req_id = int(match.group(1))
+                    result = self.ai.handle_get_question(req_id, user)
+                    if result is None:
+                        raise ErrorAPI(404, "pregunta_no_encontrada", "Pregunta no encontrada.")
+                    return self._response(start_response, 200, result)
+                raise ErrorAPI(404, "ruta_inexistente", "La ruta AI solicitada no existe.")
 
             if path.startswith("/api/v2/"):
                 raise ErrorAPI(404, "ruta_inexistente", "La ruta agrícola solicitada no existe.")

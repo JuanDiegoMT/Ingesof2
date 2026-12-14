@@ -29,3 +29,38 @@ node_modules/
 agro_signup_source.txt
 .coverage
 debug_demo.py
+
+# AgroDecide RAG data
+/ml/rag/data/raw/
+/ml/rag/data/processed/
+/ml/rag/data/chunks/
+/ml/rag/data/embeddings/
+/ml/rag/models/
+
+# AgroDecide local RAG artifacts
+/ml/rag/data/raw/
+/ml/rag/data/processed/
+/ml/rag/data/chunks/
+/ml/rag/data/embeddings/
+/ml/rag/data/offline/
+/ml/rag/data/packages/
+/ml/rag/models/
+
+# Local environment and credentials
+.env
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.key
+*.pem
+*.mobileconfig
+
+# Unrelated local files
+/cd
+/signal-desktop-keyring.gpg
+/signal-desktop.sources

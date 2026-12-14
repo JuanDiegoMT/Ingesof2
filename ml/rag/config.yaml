@@ -1,0 +1,11 @@
+embedding_model: intfloat/multilingual-e5-small
+embedding_dimensions: 384
+
+chunk_size: 384
+chunk_overlap: 64
+
+similarity_metric: cosine
+retrieval_top_k: 5
+
+device: cpu
+normalize_embeddings: true
