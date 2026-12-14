@@ -68,7 +68,7 @@ class PruebasOperacionesAgricolasV2(unittest.TestCase):
             env["HTTP_AUTHORIZATION"] = "Bearer " + token
         result = {}
 
-        def start_response(status, headers):
+        def start_response(status, headers, exc_info=None):
             result["status"] = int(status.split()[0])
 
         payload = b"".join(self.app(env, start_response))

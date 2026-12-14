@@ -69,7 +69,7 @@ class PruebasVentasAgricolasV2(unittest.TestCase):
                     "wsgi.input":io.BytesIO(raw)})
         if token:env["HTTP_AUTHORIZATION"]="Bearer "+token
         result={}
-        def start_response(status,headers):result["status"]=int(status.split()[0])
+        def start_response(status, headers, exc_info=None):result["status"]=int(status.split()[0])
         payload=b"".join(self.app(env,start_response))
         return result["status"],json.loads(payload.decode()) if payload else None
 

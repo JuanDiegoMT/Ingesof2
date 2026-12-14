@@ -66,7 +66,7 @@ class PruebasAPIAgricolaV2(unittest.TestCase):
             env["HTTP_AUTHORIZATION"] = "Bearer " + token
         captured = {}
 
-        def start_response(status, headers):
+        def start_response(status, headers, exc_info=None):
             captured["status"] = int(status.split()[0])
             captured["headers"] = dict(headers)
 
