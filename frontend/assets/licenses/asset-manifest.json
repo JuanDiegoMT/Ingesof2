@@ -1,0 +1,322 @@
+{
+  "assets": [
+    {
+      "name": "inicio agricultural diorama",
+      "section": "inicio",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/inicio.webp",
+          "bytes": 447712,
+          "dimensions": [
+            1086,
+            1448
+          ],
+          "sha256": "eab604b3d2527a68a9063072a54044a16f74289b4edc0b1df71195bde7d7a368"
+        },
+        {
+          "path": "frontend/assets/environments/inicio-mobile.webp",
+          "bytes": 211952,
+          "dimensions": [
+            768,
+            1024
+          ],
+          "sha256": "96ec9cf55d3f8246fdbd3fda30041f8c2cd423181f454478463861eec09b3063"
+        },
+        {
+          "path": "frontend/assets/environments/inicio.jpg",
+          "bytes": 434582,
+          "dimensions": [
+            1024,
+            1365
+          ],
+          "sha256": "cb972e27d9a5cfcf940b2470ecf897535e3301c1ad0c97d0cd64e8c012e9d297"
+        }
+      ]
+    },
+    {
+      "name": "fincas agricultural diorama",
+      "section": "fincas",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/fincas.webp",
+          "bytes": 456252,
+          "dimensions": [
+            1199,
+            1312
+          ],
+          "sha256": "349042efd556f2a0f6eade8990cba041b57b38f35cb9b99c58f2854b64de836b"
+        },
+        {
+          "path": "frontend/assets/environments/fincas-mobile.webp",
+          "bytes": 183834,
+          "dimensions": [
+            768,
+            840
+          ],
+          "sha256": "84c47d5077b8df95320ddd861a8899ade553b1ae09fd95c67855c9b585faab52"
+        },
+        {
+          "path": "frontend/assets/environments/fincas.jpg",
+          "bytes": 379753,
+          "dimensions": [
+            1024,
+            1121
+          ],
+          "sha256": "b3651fbebbaae819fc38a29de2f67a2712c40e1c9a19856ebb19bf8602133986"
+        }
+      ]
+    },
+    {
+      "name": "sensores agricultural diorama",
+      "section": "sensores",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/sensores.webp",
+          "bytes": 398914,
+          "dimensions": [
+            1161,
+            1355
+          ],
+          "sha256": "1a97fda896a521e9179b9686d7dcfc28061308f43268ee6050f2ded54e65faca"
+        },
+        {
+          "path": "frontend/assets/environments/sensores-mobile.webp",
+          "bytes": 172120,
+          "dimensions": [
+            768,
+            896
+          ],
+          "sha256": "ab0eb26bb72af6fcfd5553330a928e00ed3c7ed8125bec286d99dbb32a4cf995"
+        },
+        {
+          "path": "frontend/assets/environments/sensores.jpg",
+          "bytes": 362056,
+          "dimensions": [
+            1024,
+            1195
+          ],
+          "sha256": "85d04fd533ea6b7b3069590d611ba32c120696d6132b5274ce7fa7d2b7e4127d"
+        }
+      ]
+    },
+    {
+      "name": "mercado agricultural diorama",
+      "section": "mercado",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/mercado.webp",
+          "bytes": 434364,
+          "dimensions": [
+            1199,
+            1312
+          ],
+          "sha256": "9222eccdda6d07beaa71e635d2c6caeebb1d307334a5d060d434814d4b648008"
+        },
+        {
+          "path": "frontend/assets/environments/mercado-mobile.webp",
+          "bytes": 174370,
+          "dimensions": [
+            768,
+            840
+          ],
+          "sha256": "0b05bc4694de74015926c03d1959bfe986084749745bfdd534da8b89a7351674"
+        },
+        {
+          "path": "frontend/assets/environments/mercado.jpg",
+          "bytes": 362492,
+          "dimensions": [
+            1024,
+            1121
+          ],
+          "sha256": "26e86a0994cc84170a5b9378934d2dae357d8b351320529a44dd6bafabf30aaa"
+        }
+      ]
+    },
+    {
+      "name": "asistente agricultural diorama",
+      "section": "asistente",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/asistente.webp",
+          "bytes": 474276,
+          "dimensions": [
+            1199,
+            1312
+          ],
+          "sha256": "fe9f3f104b1338b234b715efe0b4de238d0a2d606369069e110a6f53eac5b741"
+        },
+        {
+          "path": "frontend/assets/environments/asistente-mobile.webp",
+          "bytes": 190882,
+          "dimensions": [
+            768,
+            840
+          ],
+          "sha256": "450b1fd6469fab4d92aa9fa4dbdb2001325e3568469bf1dc93506b7bdbaaf8db"
+        },
+        {
+          "path": "frontend/assets/environments/asistente.jpg",
+          "bytes": 391827,
+          "dimensions": [
+            1024,
+            1121
+          ],
+          "sha256": "1bf93c6d5f6b0d2dcf80ad3b61e60c1525b4cb5c657c0978c39cf6626bbfe937"
+        }
+      ]
+    },
+    {
+      "name": "cuenta agricultural diorama",
+      "section": "cuenta",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/cuenta.webp",
+          "bytes": 408990,
+          "dimensions": [
+            1199,
+            1312
+          ],
+          "sha256": "165ef61d9a6b3c9aae076d80a7a15b5d5389b3398fc846a07e8ab5473b4d15e5"
+        },
+        {
+          "path": "frontend/assets/environments/cuenta-mobile.webp",
+          "bytes": 161738,
+          "dimensions": [
+            768,
+            840
+          ],
+          "sha256": "41c9f1dd72c7a9371d89111d8b29739301663bccf8c93226f8e41ff96e182f3c"
+        },
+        {
+          "path": "frontend/assets/environments/cuenta.jpg",
+          "bytes": 348245,
+          "dimensions": [
+            1024,
+            1121
+          ],
+          "sha256": "f0a23d9ce434d586cce86c3e63e7bdef03c7f07d50f9d2e075b9d3fd58e9afe6"
+        }
+      ]
+    },
+    {
+      "name": "login agricultural diorama",
+      "section": "login",
+      "source_url": null,
+      "source": "Generated using OpenAI image generation tool for this project",
+      "creator": "OpenAI image generation tool; art direction for AgroDecide",
+      "license": "AI-generated output; applicable OpenAI service terms. Not represented as CC0 or a third-party licensed model.",
+      "required_attribution": "No third-party attribution asserted.",
+      "files": [
+        {
+          "path": "frontend/assets/environments/login.webp",
+          "bytes": 413538,
+          "dimensions": [
+            1199,
+            1312
+          ],
+          "sha256": "e7d5dad9ec22a8663d5bda68ea974792a9ed79784f4f788a2ae5c7d7bcf0fae6"
+        },
+        {
+          "path": "frontend/assets/environments/login-mobile.webp",
+          "bytes": 163996,
+          "dimensions": [
+            768,
+            840
+          ],
+          "sha256": "21aaf56b43a5e2dc52e0056165c510028317acc0bfa0130a21f01a631956d219"
+        },
+        {
+          "path": "frontend/assets/environments/login.jpg",
+          "bytes": 352442,
+          "dimensions": [
+            1024,
+            1121
+          ],
+          "sha256": "91e926eeaa421a855be4bc3e2f579680d4c6c88f1b2418556a580412f7fdd9d3"
+        }
+      ]
+    },
+    {
+      "name": "Lucide navigation icons 0.468.0",
+      "source_url": "https://lucide.dev/license",
+      "creator": "Lucide contributors / Feather contributors as specified in bundled LICENSE",
+      "license": "ISC and MIT; see lucide-LICENSE",
+      "required_attribution": "Retain bundled copyright and license notices",
+      "files": [
+        {
+          "path": "frontend/assets/icons/navigation/house.svg",
+          "bytes": 468
+        },
+        {
+          "path": "frontend/assets/icons/navigation/messages-square.svg",
+          "bytes": 435
+        },
+        {
+          "path": "frontend/assets/icons/navigation/radio-tower.svg",
+          "bytes": 568
+        },
+        {
+          "path": "frontend/assets/icons/navigation/store.svg",
+          "bytes": 785
+        },
+        {
+          "path": "frontend/assets/icons/navigation/user-round.svg",
+          "bytes": 361
+        },
+        {
+          "path": "frontend/assets/icons/navigation/warehouse.svg",
+          "bytes": 513
+        }
+      ]
+    },
+    {
+      "name": "Wood066 color texture, 1K JPG",
+      "source_url": "https://ambientcg.com/view?id=Wood066",
+      "download_url": "https://ambientcg.com/get?file=Wood066_1K-JPG.zip",
+      "creator": "ambientCG; individual creator not specified on asset page",
+      "license": "CC0 1.0 Universal",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "required_attribution": "None (optional credit: ambientCG)",
+      "sections": [
+        "all: navigation action trays"
+      ],
+      "files": [
+        {
+          "path": "frontend/assets/textures/wood/wood066-color.jpg",
+          "bytes": 1741706,
+          "sha256": "e8b483629421fb725668ef2128e21fa68753fbd40bc25a9c4e871018c014a73d"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Dependencias del módulo RAG — AgroDecide Incremento 02
+# Instalar en el venv del proyecto:
+#   .venv/bin/pip install -r ml/rag/requirements-rag.txt
+#
+# No incluye pesos del modelo (solo tokenizer/config).
+# No incluye PyTorch (no necesario para Incremento 01-02).
+#
+# Versiones probadas:
+#   transformers 4.57.6
+#   tokenizers   0.22.2
+#   PyYAML       6.x (ya incluida en muchos entornos)
+
+transformers>=4.40,<5
+tokenizers>=0.19
+PyYAML>=6.0

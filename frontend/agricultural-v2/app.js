@@ -1,6 +1,8 @@
 (() => {
   "use strict";
-  const API = window.AGRODECIDE_V2_API_URL || "http://127.0.0.1:8001";
+  const API = window.AGRODECIDE_V2_API_URL || (window.location.protocol === "https:"
+        ? window.location.origin
+        : "http://127.0.0.1:8001");
   const state = { token: null, user: null, farms: [], farmId: null };
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "—").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));

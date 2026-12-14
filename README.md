@@ -16,7 +16,7 @@ en contenedores.
 ```bash
 git clone https://github.com/JuanDiegoMT/Ingesof2.git
 cd Ingesof2
-cp .env.example .env            # en Windows PowerShell: Copy-Item .env.example .env
+cp .env.example .env            # en Windows PowerShell: Copy-Item .env.example .env y luego notepad .env
 # editar .env y completar DB_USER, DB_PASSWORD y JWT_SECRET (mínimo 32 caracteres)
 docker compose up -d --build
 ```
@@ -26,6 +26,12 @@ Comprobar que los servicios están arriba y revisar los registros de la API:
 ```bash
 docker compose ps              # db debe aparecer como "healthy"
 docker compose logs api
+```
+Para ver la **interfaz web**, abre otra ventana de PowerShell:
+
+```bash
+cd Ingesof2\frontend
+py -m http.server 8080
 ```
 
 - **API:** `http://localhost:8001`

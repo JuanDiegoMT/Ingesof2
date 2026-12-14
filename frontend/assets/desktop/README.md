@@ -1,0 +1,1 @@
+Original SVG agricultural dioramas created for Agrodecide. No external images, fonts or licenses required. Illustrative, without geographic data or interactive markers. Mobile copies live in assets/mobile. Each file is under 5 KB.
