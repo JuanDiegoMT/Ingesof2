@@ -11,8 +11,8 @@
     const desktopBrand = document.querySelector('.sidebar > .brand');
     const brand = document.createElement('button');
     brand.type = 'button'; brand.className = 'mobile-brand';
-    brand.setAttribute('aria-label', 'Agrodecide: cambiar navegación');
-    brand.innerHTML = '<img src="assets/panda-logo.png" alt=""><span>Agrodecide</span>';
+    brand.setAttribute('aria-label', 'AgroDecide: cambiar navegación');
+    brand.innerHTML = '<img src="assets/panda-logo.png" alt=""><span>AgroDecide</span>';
     brand.addEventListener('click', () => desktopBrand.click());
     header.prepend(brand);
     const slot = document.createElement('div'); slot.className = 'mobile-farm-slot'; header.append(slot);
