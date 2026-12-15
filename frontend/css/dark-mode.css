@@ -28,3 +28,35 @@ html[data-agro-theme="dark"] dialog::backdrop {background:rgba(0,0,0,.75);}
 #agro-theme-toggle {position:fixed !important; bottom: max(16px, env(safe-area-inset-bottom)) !important; right: max(16px, env(safe-area-inset-right)) !important; top:auto !important; left:auto !important; z-index:9999 !important; display:inline-flex !important; visibility:visible !important; opacity:1 !important; align-items:center; min-height:44px; width:auto !important; max-width:calc(100vw - 32px); padding:10px 16px !important; border:1px solid #739181 !important; background:#244a37 !important; color:white !important; box-shadow:0 4px 20px #0005 !important; font-size:14px !important; }
 body { padding-bottom:72px; }
 #agro-theme-toggle:focus-visible {outline:3px solid #8ed6a3;outline-offset:3px;}
+
+html[data-agro-theme="dark"] body .page > :is(.page-heading,h1,p,.section-heading) {
+  background:#14231d !important;
+  color:#edf5ee !important;
+  border:1px solid #344b3b;
+  box-shadow:0 8px 32px #0003;
+}
+html[data-agro-theme="dark"] body .page > :is(.page-heading,.section-heading) :is(h1,h2,p,.eyebrow,.example,.date),
+html[data-agro-theme="dark"] body .page > :is(h1,p) {
+  color:#edf5ee !important;
+}
+html[data-agro-theme="dark"] body main#contenido > footer {
+  background:#121715 !important;
+  border-color:#29352e !important;
+  color:#d9e7dc !important;
+  box-shadow:none;
+}
+html[data-agro-theme="dark"] body main#contenido > footer .footer-brand {color:#e5f1e4 !important;}
+html[data-agro-theme="dark"] body main#contenido > footer .footer-brand span {color:#a1c698 !important;}
+html[data-agro-theme="dark"] body main#contenido > footer .footer-right {color:#c4d2c8 !important;}
+
+html[data-agro-theme="light"] body .page > :is(.page-heading,h1,p,.section-heading) {
+  background:#fff9eeed !important;
+  color:#253d25 !important;
+  border:1px solid #fff8e4;
+  border-radius:16px;
+  box-shadow:0 8px 32px #17241c18;
+}
+html[data-agro-theme="light"] body .page > :is(.page-heading,.section-heading) :is(h1,h2,p,.eyebrow,.example,.date),
+html[data-agro-theme="light"] body .page > :is(h1,p) {
+  color:#253d25 !important;
+}
