@@ -1,6 +1,6 @@
 /* Dedicated touch presentation. Desktop keeps its original styles. */
 @media (max-width: 850px), (max-width: 1000px) and (pointer: coarse) {
-  :root { --mobile-nav-height: 80px; --mobile-footer-height: 84px; --mobile-edge: 16px; }
+  :root { --mobile-nav-height: 80px; --mobile-footer-height: 56px; --mobile-edge: 16px; }
   html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
   body { padding: 0 !important; }
   html[data-agro-compact] .workspace { margin: 0 !important; width: 100% !important; min-width: 0; }
@@ -99,7 +99,7 @@
  .mobile-slides::-webkit-scrollbar{display:none}.mobile-slides.editing{overflow-x:hidden}
  .mobile-slides>.page,.mobile-slides>.page[hidden]{display:block!important;flex:0 0 100%;width:100%;max-width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;padding:20px max(18px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));overscroll-behavior-y:contain}
  .mobile-slides>.page::before{content:'Representación ilustrativa';display:flex;align-items:flex-end;justify-content:center;min-height:200px;margin-bottom:24px;padding:12px;background:#e0e6d0 center/cover no-repeat;border-radius:20px;color:#253d25;font-size:14px;text-shadow:0 1px 2px white}
- main>footer{display:flex;flex:none;margin:6px 18px 0;min-height:var(--mobile-footer-height);padding:10px 14px;border-radius:14px;font-size:11px;line-height:1.35}.mobile-account{display:block}.mobile-account #vista-login{position:relative;padding:24px 18px;border-radius:18px;background:var(--white)}
+ main>footer{display:flex;flex:none;margin:4px 18px 0;min-height:var(--mobile-footer-height);padding:7px 12px;border-radius:12px;font-size:10px;line-height:1.3}.mobile-account{display:block}.mobile-account #vista-login{position:relative;padding:24px 18px;border-radius:18px;background:var(--white)}
  .footer-brand{min-width:0}.footer-right{margin-left:auto}
  .mobile-account #close-login{display:none}.mobile-account .mobile-logout{width:100%;margin-top:20px}.mobile-account #vista-login[hidden]{display:none!important}
  h1,.page-heading h1,.page>.section-heading h1{font-size:32px}h2,.panel h2,.section-heading h2{font-size:26px}h3{font-size:23px}
@@ -112,6 +112,7 @@
  :focus-visible{outline:3px solid #896849;outline-offset:3px}
  html[data-agro-theme="dark"] .mobile-slides>.page::before{color:white!important;text-shadow:0 1px 4px black;box-shadow:inset 0 -40px 20px -10px #142117}
  @media(max-width:430px){main>footer{align-items:flex-start;flex-direction:column;justify-content:center;gap:3px}.footer-right{margin:0;text-align:left}}
+ @media(max-width:430px), (max-height:620px){:root{--mobile-footer-height:0px}main>footer{display:none}}
  @media(max-width:375px){:root{--mobile-nav-height:125px}.sidebar nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}.sidebar nav a[data-page]{min-height:52px!important;font-size:14px!important}.sidebar{min-height:125px}}
  @media(prefers-reduced-motion:reduce){.mobile-slides{scroll-behavior:auto}.page{animation:none!important}}
 }

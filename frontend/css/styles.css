@@ -356,14 +356,17 @@ footer {
   align-items:center;
   justify-content:space-between;
   flex-wrap:wrap;
-  gap:10px 20px;
-  margin:28px 0 18px;
-  padding:18px 22px;
+  gap:8px 16px;
+  margin:18px 0 12px;
+  padding:12px 16px;
   background:#fffef9;
   border:1px solid var(--line);
-  border-radius:16px;
+  border-radius:14px;
   color:var(--muted);
-  font-size:12px}
+  font-size:11px}
+@media(max-height:620px) {
+  main>footer {display:none}
+}
 .footer-brand {
   color:var(--green);
   font-weight:650}
