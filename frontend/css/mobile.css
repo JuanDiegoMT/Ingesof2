@@ -17,9 +17,6 @@
   .header-right { grid-column: 2; grid-row: 1; gap: 6px; display: flex; flex-wrap: nowrap; }
   #session-label, .header-right .status-dot { display: none; }
   .avatar { width: 44px; min-height: 44px; margin: 0; }
-  #motion-toggle { min-height: 44px; width: 44px; padding: 0; font-size: 0; }
-  #motion-toggle::before { content: 'Ⅱ'; font-size: 19px; }
-  #motion-toggle[aria-pressed="true"]::before { content: '▶'; }
   #agro-theme-toggle { position: static !important; min-height: 44px; width: 44px !important; max-width: 44px; padding: 0 !important; font-size: 0 !important; box-shadow: none !important; border-radius: 12px; }
   #agro-theme-toggle::before { content: '☾'; font-size: 22px; }
   html[data-agro-theme="dark"] #agro-theme-toggle::before { content: '☀'; }
@@ -235,7 +232,7 @@
  html.has-real3d[data-agro-theme="dark"] .sidebar{background:#14231d!important}
  html.has-real3d[data-agro-theme="dark"] .sidebar nav a[data-page]{color:white!important}
  .has-real3d .mobile-brand{font-size:14px;gap:4px}.has-real3d .mobile-brand img{width:28px;height:28px}.has-real3d .header-right{gap:3px}.has-real3d .avatar{width:38px;min-height:44px}
- .has-real3d #motion-toggle,.has-real3d #agro-theme-toggle{width:36px!important;min-width:36px}
+ .has-real3d #agro-theme-toggle{width:36px!important;min-width:36px}
  .has-real3d .farm-3d{margin:8px;padding:12px}.has-real3d .farm-3d-heading{display:block}.has-real3d .farm-3d-heading>span{display:block;max-width:none;margin-top:8px}.has-real3d .farm-3d-heading h2{font-size:23px}
  .has-real3d .farm-3d-viewport{height:210px}.has-real3d .mobile-slides>.page{padding:14px 12px 24px}
  .has-real3d .farm-3d-controls[open] .farm-3d-toolbar{max-height:160px}.has-real3d .farm-3d-help{font-size:11px}

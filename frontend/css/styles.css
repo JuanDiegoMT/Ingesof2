@@ -728,11 +728,6 @@ dialog {
 @media(max-width:700px) {
   #session-label,.header-right .status-dot {
   display:none}
-#motion-toggle {
-  font-size:10px;
-  max-width:95px;
-  line-height:1.2;
-  text-align:left}
 .hero-art {
   min-width:0}
 }
