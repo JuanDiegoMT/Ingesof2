@@ -1,6 +1,7 @@
 """Seed de desarrollo: cinco granjeros de demostración para AgroDecide 2.0.
 
-Crea exactamente 5 granjeros (farmer01..farmer05), cada uno dueño de UNA finca,
+Crea 5 granjeros (farmer01..farmer05) y un consultor de solo lectura
+(consultor01), asignado a la finca de farmer01. Cada granjero posee UNA finca,
 con parcelas, un ciclo de cultivo, un gasto, inventario y mediciones de sensor
 simuladas. Distribuye papa, yuca y aguacate; al menos una finca tiene varios
 cultivos.
@@ -187,6 +188,50 @@ def _crear_granjero(cur, username, correo, nombre, cultivos, rol_id, basicos):
     return user_id, True
 
 
+def _crear_consultor(cur):
+    """Cuenta de demostración con acceso de lectura a la finca de farmer01."""
+    rol_id = _id_por(
+        cur,
+        "SELECT role_id FROM iam.roles WHERE role_name='consultor'", (),
+        ("INSERT INTO iam.roles(role_name,description) "
+         "VALUES('consultor','Consulta sin escritura') RETURNING role_id", ()),
+    )
+    user_id = _id_por(
+        cur,
+        "SELECT user_id FROM iam.users WHERE username=%s", ("consultor01",),
+        ("INSERT INTO iam.users(username,email,full_name,password_hash) "
+         "VALUES(%s,%s,%s,%s) RETURNING user_id",
+         ("consultor01", "consultor01@agrodecide.co", "Consultor de demostración",
+          PH.hash(DEV_PASSWORD))),
+    )
+    cur.execute("INSERT INTO iam.user_roles(user_id,role_id) VALUES(%s,%s) "
+                "ON CONFLICT DO NOTHING", (user_id, rol_id))
+    cur.execute("""
+        INSERT INTO farm.farm_members(farm_id,user_id,role_id)
+        SELECT fm.farm_id,%s,%s
+        FROM farm.farm_members fm JOIN iam.users u ON u.user_id=fm.user_id
+        WHERE u.username='farmer01'
+        ON CONFLICT (farm_id,user_id) DO NOTHING
+    """, (user_id, rol_id))
+
+
+def _completar_sensores_demo(cur):
+    """Completa el catálogo para los dispositivos ya sembrados (sin duplicar)."""
+    # El seed anterior creaba el dispositivo y su despliegue, pero no el sensor.
+    # Solo completamos dispositivos de demostración; no reactivamos sensores retirados.
+    cur.execute("""
+        INSERT INTO monitor.sensors(device_id,sensor_type_id,installed_at)
+        SELECT d.device_id,st.sensor_type_id,MIN(dd.deployed_at)
+        FROM monitor.devices d
+        JOIN monitor.device_deployments dd ON dd.device_id=d.device_id
+        CROSS JOIN monitor.sensor_types st
+        WHERE d.device_code = ANY(%s) AND st.sensor_type_name='humedad_suelo'
+          AND dd.removed_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM monitor.sensors s WHERE s.device_id=d.device_id)
+        GROUP BY d.device_id,st.sensor_type_id
+    """, ([f"NODE_{f[0]}" for f in FARMERS],))
+
+
 def seed(conn):
     """Aplica el seed. Devuelve (creados, existentes)."""
     creados, existentes = [], []
@@ -196,6 +241,8 @@ def seed(conn):
         for username, correo, nombre, cultivos in FARMERS:
             _, creado = _crear_granjero(cur, username, correo, nombre, cultivos, rol_id, basicos)
             (creados if creado else existentes).append(username)
+        _crear_consultor(cur)
+        _completar_sensores_demo(cur)
     conn.commit()
     return creados, existentes
 
@@ -205,8 +252,7 @@ def main():
         creados, existentes = seed(conn)
     print(f"Granjeros creados:   {creados or '—'}")
     print(f"Ya existían (omitidos): {existentes or '—'}")
-    print(f"Contraseña de desarrollo (env AGRODECIDE_DEV_PASSWORD): {DEV_PASSWORD}")
-    print("Logins: farmer01 .. farmer05")
+    print("Cuentas de demostración preparadas: farmer01 .. farmer05, consultor01")
 
 
 if __name__ == "__main__":

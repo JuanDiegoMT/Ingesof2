@@ -12,7 +12,8 @@ BEGIN;
 -- Roles y permisos base
 INSERT INTO iam.roles(role_name, description) VALUES
     ('agricultor',    'Administrador principal de su propia finca'),
-    ('administrador', 'Administración del sistema')
+    ('administrador', 'Administración del sistema'),
+    ('consultor',     'Consulta de fincas asignadas sin permiso de escritura')
 ON CONFLICT (role_name) DO NOTHING;
 
 INSERT INTO iam.permissions(permission_code, description) VALUES

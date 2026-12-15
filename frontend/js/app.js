@@ -53,21 +53,22 @@
   async function loadFarm(){const gen=++generation;data=null;farmContent.textContent='Cargando finca…';$('lista-sensores').textContent='Cargando sensores…';history.replaceChildren();crud.replaceChildren();homeMetrics.innerHTML=metric('Humedad','—','Cargando')+metric('Temperatura','—','Cargando')+metric('Fincas',farms.length,'Fincas asociadas');homeChart.textContent='Cargando histórico…';if(farmId===null){farmContent.textContent='No hay fincas asociadas.';$('lista-sensores').textContent='No hay fincas asociadas.';homeChart.textContent='Sin mediciones.';return;}try{const r=await service.farm(farmId);if(gen!==generation)return;data=r;showFarm();}catch(e){if(gen!==generation)return;farmContent.textContent=e.message;$('lista-sensores').textContent=e.message;homeChart.textContent=e.message;}}
   selector.addEventListener('change',()=>{farmId=selector.value;loadFarm();});
   async function openWorkspace(restored=false){
+    const profile=await http.get('/api/v2/auth/me');
     active=true;$('contrasena').value='';$('vista-login').hidden=true;$('vista-app').hidden=false;
-    window.dispatchEvent(new CustomEvent('agro:session',{detail:{active:true,restored}}));
+    window.dispatchEvent(new CustomEvent('agro:session',{detail:{active:true,restored,roles:profile.roles||[]}}));
     const gen=++generation;const [f,m]=await Promise.allSettled([service.farms(),service.market()]);if(gen!==generation)return;if(m.status==='fulfilled'){market=m.value;showMarket(market);}else marketContent.textContent=m.reason.message;if(f.status==='fulfilled'){farms=f.value;selector.replaceChildren();for(const farm of farms){const o=document.createElement('option');o.value=farm.farm_id;o.textContent=farm.farm_name;selector.append(o);}selector.hidden=!farms.length;farmId=farms[0]?.farm_id??null;await loadFarm();}else{farmContent.textContent=f.reason.message;$('lista-sensores').textContent=f.reason.message;}
   }
   $('form-login').addEventListener('submit',async e=>{
     e.preventDefault();const button=e.target.querySelector('[type="submit"]');button.disabled=true;$('login-msg').textContent='';
     try{await auth.iniciarSesion($('correo').value.trim(),$('contrasena').value);storeToken(http.getToken());await openWorkspace();}
-    catch(err){$('login-msg').textContent=auth.mensaje||err.message;}
+    catch(err){const message=auth.mensaje||err.message;storeToken(null);auth.cerrarSesion();$('login-msg').textContent=message;}
     finally{button.disabled=false;}
   });
   async function restoreSession(){
     const token=storedToken();if(!token)return;
     const button=$('form-login').querySelector('[type="submit"]');button.disabled=true;
     http.setToken(token);
-    try{await http.get('/api/v2/auth/me');await openWorkspace(true);}
+    try{await openWorkspace(true);}
     catch(err){storeToken(null);http.setToken(null);$('login-msg').textContent='No se pudo restaurar la sesión. Inicia sesión nuevamente.';}
     finally{button.disabled=false;}
   }

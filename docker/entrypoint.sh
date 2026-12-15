@@ -7,7 +7,7 @@ set -euo pipefail
 echo "[entrypoint] Aplicando migraciones (alembic upgrade head)..."
 python -m alembic upgrade head
 
-echo "[entrypoint] Sembrando 5 granjeros de desarrollo (idempotente)..."
+echo "[entrypoint] Sembrando granjeros y consultor de desarrollo (idempotente)..."
 python -m database.seeds.seed_dev_farmers
 
 echo "[entrypoint] Iniciando API en 0.0.0.0:${PORT:-8001}..."

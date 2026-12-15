@@ -285,6 +285,11 @@ class ControladorAgricolaHTTP:
                 user = self.identidad.autenticar(env.get("HTTP_AUTHORIZATION", ""))
 
             if user is not None:
+                # Autorización central: antes de cualquier handler que modifique datos.
+                # Login y preflight ya fueron atendidos arriba; la pertenencia a la
+                # finca se sigue validando en los handlers de cada recurso.
+                if method not in ("GET", "HEAD", "OPTIONS"):
+                    self.identidad.exigir_escritura(user)
                 iot_result = handle_iot(self, user, env, method, path)
                 if iot_result is not None:
                     return self._response(start_response, *iot_result)
