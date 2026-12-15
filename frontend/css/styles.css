@@ -352,13 +352,27 @@ main {
   font-size:13px;
   color:var(--muted)}
 footer {
-  padding:35px 0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 20px;
+  margin:28px 0 18px;
+  padding:18px 22px;
+  background:#fffef9;
+  border:1px solid var(--line);
+  border-radius:16px;
   color:var(--muted);
-  font-size:11px}
-footer span {
-  margin:0 8px}
+  font-size:12px}
+.footer-brand {
+  color:var(--green);
+  font-weight:650}
+.footer-brand span {
+  margin:0 6px;
+  color:#7d926a}
 .footer-right {
-  float:right}
+  font-size:11px;
+  text-align:right}
 .empty {
   text-align:center;
   padding:45px 20px;
@@ -690,11 +704,9 @@ main {
   font-size:31px}
 .assistant-teaser .spark {
   float:right}
-.footer-right {
-  display:none}
 footer {
   font-size:10px;
-  padding:28px 0 12px}
+  padding:10px 14px}
 .empty h2 {
   font-size:28px}
 .empty p {
