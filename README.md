@@ -1,190 +1,422 @@
-# AgroDecide · Prototipo 2
+# AgroDecide — Entrega final
 
-AgroDecide es un proyecto académico de Ingeniería de Software II en la Universidad Nacional de Colombia, sede Bogotá. La API prototipo administra sensores y mediciones de humedad del suelo, con autenticación JWT y autorización por roles, y un cliente web que consume la API. El [informe académico](docs/ENTREGA_PROTOTIPO_1.md) documenta el diseño para previsiones de humedad y precios, consultas agrícolas y un asistente local.
+[![Integración continua](https://github.com/JuanDiegoMT/Ingesof2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JuanDiegoMT/Ingesof2/actions/workflows/ci.yml)
 
-Entregables del Prototipo 2: [depuración con breakpoints](docs/breakpoints.md), [mejoras desde el P1](docs/mejoras-p1.md), [reporte de cobertura](docs/cobertura/README.md), [coordinación de entrega](docs/entrega-p2.md) y [tabla de trazabilidad](docs/trazabilidad.md).
+**Ingeniería de Software II (2016702) · Ingeniería de Sistemas y Computación · Universidad Nacional de Colombia, sede Bogotá**
 
-[Repositorio de entrega](https://github.com/JuanDiegoMT/Ingesof2)
+AgroDecide es una aplicación web de apoyo a la gestión agrícola que permite a los agricultores consultar información de sus fincas, parcelas, cultivos y sensores, registrar mediciones de campo y conocer el contexto de sus actividades productivas. Su objetivo es facilitar la interpretación de los datos agrícolas y apoyar la toma de decisiones desde una interfaz accesible.
 
-## Ejecución con Docker (recomendado)
+La aplicación utiliza la **API agrícola v2**, PostgreSQL y un cliente web adaptable a diferentes tamaños de pantalla. La infraestructura del backend se ejecuta con Docker Compose y cuenta con pruebas automatizadas e integración continua mediante GitHub Actions.
 
-Con Docker no hace falta instalar Python ni PostgreSQL en la máquina: todo corre
-en contenedores.
+[Repositorio del proyecto](https://github.com/JuanDiegoMT/Ingesof2) · [GitHub Actions](https://github.com/JuanDiegoMT/Ingesof2/actions/workflows/ci.yml)
 
-**Requisitos:** Docker y Docker Compose (por ejemplo, Docker Desktop).
+## 1. Integrantes
 
-```bash
-git clone https://github.com/JuanDiegoMT/Ingesof2.git
-cd Ingesof2
-cp .env.example .env            # en Windows PowerShell: Copy-Item .env.example .env y luego notepad .env
-# editar .env y completar DB_USER, DB_PASSWORD y JWT_SECRET (mínimo 32 caracteres)
-docker compose up -d --build
-```
-
-Comprobar que los servicios están arriba y revisar los registros de la API:
-
-```bash
-docker compose ps              # db debe aparecer como "healthy"
-docker compose logs api
-```
-Para ver la **interfaz web**, abre otra ventana de PowerShell:
-
-```bash
-cd Ingesof2\frontend
-py -m http.server 8080
-```
-
-- **API:** `http://localhost:8001`
-- **Endpoint de salud:** `http://localhost:8001/api/v1/salud` (responde `200` sin autenticación)
-- **Adminer** (ver la base de datos en el navegador): `http://localhost:8081`,
-  servidor `db`, con las credenciales de `.env`.
-
-Detener los servicios (conserva los datos del volumen):
-
-```bash
-docker compose down
-```
-
-> **Advertencia:** `docker compose down -v` elimina también el volumen de la base
-> de datos, por lo que se **pierden todos los datos** almacenados. Úselo solo si
-> quiere empezar con una base vacía.
-
-El archivo `.env` real nunca se sube al repositorio (está en `.gitignore`); solo
-se versiona `.env.example` con valores de ejemplo.
-
-**Integrantes**
 - Juan Diego Mendoza Torres
 - Sergio Tovar Vásquez
 - Oscar Daniel Aguas Quiroz
 - Nicolás Arturo Jaramillo Garrido
 - Jorge Andrés Hernández García
 
-## Tecnologías
+## 2. Funcionalidades y alcance
 
-- Python 3.11 o posterior y servidor WSGI de la biblioteca estándar.
-- SQLite embebido, con una base local y restricciones relacionales.
-- Argon2id mediante la biblioteca del sistema `libargon2` o, como respaldo, el paquete `argon2-cffi`.
-- JWT HS256, OpenAPI 3.0.3 y colección Postman 2.1.
-- Cliente web en HTML/CSS/JavaScript (sin framework), con pruebas en Node.js.
+| Módulo | Funcionalidad |
+| --- | --- |
+| Identidad | Inicio de sesión, consulta de perfil, token JWT y acceso a las fincas asociadas a la cuenta. |
+| Fincas | Consulta de fincas, parcelas, ciclos de cultivo y resumen financiero. |
+| Monitoreo | Consulta de dispositivos, sensores, ubicación, profundidad, últimas lecturas e historial de observaciones. La interfaz incluye gestión de dispositivos y mediciones manuales. |
+| Mercado | Consulta de precios históricos disponibles en los datos del proyecto; no se presentan como cotizaciones en tiempo real. |
+| Gestión agrícola | La API incluye operaciones de ciclos de cultivo, cosechas, actividades, tareas, inventario, clientes, ventas, pagos y rentabilidad. Su disponibilidad en la API no implica que todos los flujos estén implementados en el cliente web. |
+| Asistente agrícola | Rutas de recuperación de evidencia (RAG) y registro de preguntas; la recuperación depende de los modelos, dependencias e índices disponibles. No es necesaria para iniciar el backend ni para el flujo central. |
 
-## Ejecutar el backend en local
+Las cuentas de demostración y las mediciones iniciales son sintéticas. No representan información obtenida de sensores físicos instalados en campo. Los gráficos ilustrativos se distinguen de los registros almacenados en PostgreSQL.
 
-Desde el directorio que contiene este README, compruebe los requisitos.
+### Flujo principal del MVP
 
-```bash
-python3 --version
-python3 -c 'from ctypes.util import find_library; print(find_library("argon2"))'
-```
+El flujo principal del MVP se centra en el acceso a la información agrícola de la API v2 y comprende tres historias de usuario:
 
-Si la segunda instrucción imprime `None`, instale el paquete de su distribución que proporciona `libargon2`. Por ejemplo, Fedora utiliza `libargon2` y Debian/Ubuntu utilizan `libargon2-1`. La API usa un archivo SQLite y no requiere un proceso de base de datos aparte.
+1. **HU-02 — Inicio de sesión:** el agricultor accede a la aplicación con su cuenta.
+2. **HU-12 — Consulta y selección de fincas:** consulta las fincas asociadas a su cuenta, selecciona una de ellas y accede a su información y parcelas.
+3. **HU-04 — Catálogo de sensores:** consulta los dispositivos y sensores asociados a la finca seleccionada.
 
-Configure el entorno de la sesión y arranque el servidor.
+Recorrido: **Inicio de sesión → Mis fincas → Sensores**.
 
-```bash
-export AGRODECIDE_JWT_SECRET="$(openssl rand -hex 32)"
-export AGRODECIDE_DB_PATH=agrodecide.sqlite3
-export AGRODECIDE_CORS_ORIGINS=http://127.0.0.1:8080
-python3 -m agrodecide crear-admin admin@example.invalid
-python3 -m agrodecide servir
-```
+### Capturas del flujo principal
 
-El comando `crear-admin` solicita dos veces la contraseña y requiere entre 12 y 128 caracteres. La cuenta persiste en el archivo SQLite. Ejecute el comando una sola vez por cuenta y ejecute el servidor con la misma ruta de base de datos. La API queda disponible en `http://127.0.0.1:8000`. Use `servir --puerto 8081` si 8000 está ocupado y ajuste `base_url` en la colección.
+Las capturas del flujo se organizan en `docs/evidencias/flujo-final/`, sin incluir contraseñas, tokens ni otros secretos.
 
-| Variable | Función | Ejemplo |
+| Captura | Contenido esperado | Archivo |
 | --- | --- | --- |
-| `AGRODECIDE_JWT_SECRET` | Clave de firma requerida, de al menos 32 bytes. | Genere un valor aleatorio con `openssl rand -hex 32`. |
-| `AGRODECIDE_DB_PATH` | Ruta a un archivo local SQLite en un directorio escribible. | `agrodecide.sqlite3` |
-| `AGRODECIDE_CORS_ORIGINS` | Orígenes exactos separados por comas. Vacío desactiva acceso desde otros orígenes en navegador. | `http://127.0.0.1:8080` |
+| 1 | Pantalla de acceso con sesión iniciada o formulario sin contraseña visible. | `01-inicio-sesion.png` |
+| 2 | Listado de fincas propias y selección de una finca. | `02-consulta-fincas.png` |
+| 3 | Catálogo de dispositivos y sensores de la finca seleccionada. | `03-catalogo-sensores.png` |
 
-[Plantilla de variables](.env.example). El proceso lee variables exportadas en el entorno. Use HTTP únicamente para las pruebas en loopback. Los pasos previstos para una exposición por red están en la sección 4(f) del informe.
+## 3. Tecnologías
 
-## API, pruebas y prototipos de interfaz
+| Componente | Tecnología |
+| --- | --- |
+| Backend | Python 3.12 en la imagen Docker; servidor WSGI y API REST agrícola v2. |
+| Persistencia | PostgreSQL 17, psycopg 3, SQL y migraciones con Alembic/SQLAlchemy. |
+| Autenticación | JWT HS256 y hash de contraseñas Argon2id. |
+| Cliente web | HTML, CSS y JavaScript sin framework; peticiones HTTP mediante `fetch`. |
+| Contenedores | Docker, Docker Compose y Adminer para inspección local de la base de datos. |
+| Pruebas | `unittest`, `node:test` y Coverage.py. |
+| Integración continua | GitHub Actions. |
 
-- [Contrato OpenAPI](openapi.yaml) y [descarga desde la API en ejecución](http://127.0.0.1:8000/openapi.yaml).
-- [Colección Postman](postman/AgroDecide.postman_collection.json). Importe el archivo, configure `base_url` y los valores locales `correo_admin` y `contrasena_admin` de una cuenta creada por CLI. Ejecute toda la colección en orden, con una base desechable. Los recursos de prueba se eliminan al final y la cuenta agricultora aleatoria queda en dicha base.
-- [Wireframes adaptables](docs/wireframes.html). Abra el archivo en el navegador para consultar los diseños web y móvil identificados en cada pantalla. El enlace público de solo lectura está pendiente.
-- GitHub Projects · Enlace pendiente de creación o confirmación por el equipo.
+El repositorio conserva módulos de la API anterior y pruebas de compatibilidad con SQLite. El entorno recomendado para ejecutar la aplicación actual es PostgreSQL; no es necesario iniciar el servidor antiguo en el puerto 8000.
 
-[Resultados y pasos de verificación](docs/EVIDENCIA_API.md).
+## 4. Arquitectura y contenedores
 
-## Ejecutar el cliente web en local
-
-El cliente vive en `frontend/`. La URL del backend se lee de `frontend/js/config.js`
-(variable `BACKEND_URL`, por defecto `http://127.0.0.1:8000`); para cambiarla sin
-tocar el código, defina `window.AGRO_BACKEND_URL` antes de cargar los scripts.
-
-Con el backend ya corriendo, sirva los archivos estáticos desde otra terminal y
-abra el navegador en el origen autorizado por `AGRODECIDE_CORS_ORIGINS`.
-
-```bash
-cd frontend
-python3 -m http.server 8080   # en Windows: py -m http.server 8080
-# abra http://127.0.0.1:8080/index.html
+```mermaid
+flowchart LR
+    U[Usuario] --> W[Cliente web HTML CSS JS<br/>localhost:8080]
+    subgraph D[Docker Compose]
+        A[Backend API v2<br/>Python 3.12 / WSGI<br/>8001]
+        B[(PostgreSQL 17<br/>5432)]
+        V[(Volumen datos-db)]
+        M[Adminer<br/>8081 en el host]
+        A -->|psycopg / SQL| B
+        B --- V
+        M -->|Conexión interna db:5432| B
+    end
+    W -->|HTTP / JSON / JWT| A
 ```
 
-El origen `http://127.0.0.1:8080` debe coincidir con `AGRODECIDE_CORS_ORIGINS`
-del backend. El token JWT se guarda en memoria del navegador, nunca en disco ni
-en el repositorio.
+El cliente web se sirve fuera de Docker y no se conecta directamente a PostgreSQL. El backend gestiona la autenticación, las validaciones, el acceso a los recursos y la persistencia.
 
-## Pruebas
+| Servicio | Dirección en el host | Responsabilidad |
+| --- | --- | --- |
+| Cliente web | http://localhost:8080 | Interfaz de usuario servida desde `frontend/`. |
+| `api` | http://localhost:8001 | API agrícola v2. |
+| `db` | `localhost:5432` | Base de datos PostgreSQL; en la red interna de Compose se usa `db:5432`. |
+| `adminer` | http://localhost:8081 | Administración de PostgreSQL para desarrollo. |
 
-Requisitos de las pruebas: `python3 -m pip install argon2-cffi coverage` (si falta
-`libargon2` del sistema) y Node.js 20 o posterior.
+### Decisiones de infraestructura
 
-Un solo comando ejecuta **todas** las pruebas del backend (unitarias de dominio,
-dobles de casos de uso e integración WSGI con SQLite temporal):
+- `Dockerfile`: construcción multietapa sobre `python:3.12-slim`; separa la instalación de dependencias del entorno de ejecución y utiliza el usuario `app` (UID 1001), sin privilegios root.
+- `.dockerignore`: excluye, entre otros, los archivos locales de configuración sensible, dependencias locales, pruebas, documentación y el cliente web del contexto enviado al build.
+- `compose.yaml`: define los servicios `api`, `db` y `adminer`, el volumen `datos-db` y las comprobaciones de salud. La API espera que PostgreSQL esté saludable mediante `depends_on` con `condition: service_healthy`.
+- `docker/entrypoint.sh`: aplica las migraciones de Alembic, ejecuta el seed de agricultores y arranca el servidor.
+- `docker/serve.py`: permite que el servidor escuche en `0.0.0.0:8001` dentro del contenedor.
+
+Se utiliza Docker Compose en lugar de exigir instalaciones individuales de Python y PostgreSQL para el backend, reduciendo diferencias de configuración entre equipos. El volumen conserva los datos independientemente del ciclo de vida de los contenedores.
+
+## 5. Ejecución del proyecto
+
+### Requisitos previos
+
+- Git.
+- Docker Engine con Docker Compose v2 (en Windows, Docker Desktop iniciado).
+- Python 3 para servir el cliente web. Para ejecutar pruebas locales se recomienda Python 3.12 y Node.js 22, como en CI.
+- Puertos 8001, 5432, 8080 y 8081 disponibles.
+
+### 5.1. Arranque desde un clon limpio
+
+Desde una terminal Bash:
 
 ```bash
-python3 -m unittest discover -s tests -v   # en Windows: py -m unittest discover -s tests -v
+git clone https://github.com/JuanDiegoMT/Ingesof2.git
+cd Ingesof2
+cp .env.example .env
+docker compose up --build
 ```
 
-Las pruebas de integración sobre PostgreSQL (`tests/integracion/`) se **saltan**
-automáticamente si `psycopg` no está instalado o no hay un servidor PostgreSQL
-configurado; para ejecutarlas, vea [docs/implementation/ADAPTADOR_POSTGRES.md](docs/implementation/ADAPTADOR_POSTGRES.md).
+Desde Windows PowerShell:
 
-Las pruebas del cliente (Node.js, sin red, con dobles de `fetch`). Las comillas
-son necesarias para que el patrón funcione igual en Bash, Git Bash y PowerShell:
+```powershell
+git clone https://github.com/JuanDiegoMT/Ingesof2.git
+cd Ingesof2
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+La plantilla contiene valores de ejemplo suficientes para iniciar el entorno local. No se necesita crear manualmente el esquema ni los agricultores. Para dejar los contenedores en segundo plano, se puede utilizar `docker compose up -d --build` en su lugar.
+
+> Para un entorno distinto del desarrollo local, sustituir las credenciales y el secreto JWT de ejemplo antes del primer arranque. No usar estos valores para producción. Si se modifica la contraseña del seed después de que los usuarios ya existan, el seed no cambia automáticamente sus contraseñas.
+
+### 5.2. Verificar el backend
+
+En otra terminal, situada en la raíz del repositorio:
+
+```bash
+docker compose ps -a
+docker compose logs --tail=50 api
+docker compose exec api id
+```
+
+Los servicios `db` y `api` deben estar en estado `healthy`; `adminer` debe estar en ejecución. La comprobación de usuario debe mostrar `uid=1001(app)`.
+
+Consultar el endpoint de salud:
+
+```powershell
+Invoke-RestMethod http://localhost:8001/api/v1/salud
+```
+
+O abrir [http://localhost:8001/api/v1/salud](http://localhost:8001/api/v1/salud). Respuesta esperada, HTTP 200:
+
+```json
+{"estado":"saludable","servicio":"AgroDecide API"}
+```
+
+En una base vacía, Alembic aplica el esquema inicial y las migraciones posteriores. El seed crea cinco agricultores de ejemplo y sus fincas, parcelas y registros sintéticos. En reinicios, se reutiliza la información existente.
+
+### 5.3. Ejecutar el cliente web
+
+Mantener Docker en ejecución. Desde otra terminal, en la raíz del repositorio:
+
+```bash
+python -m http.server 8080 --directory frontend
+```
+
+Abrir [http://localhost:8080](http://localhost:8080). En `frontend/js/config.js`, la URL del backend se construye con el nombre de host del navegador y el puerto 8001; también puede configurarse mediante `window.AGRO_BACKEND_URL` antes de cargar los scripts.
+
+El entorno de Compose autoriza los orígenes `http://localhost:8080` y `http://127.0.0.1:8080` mediante CORS.
+
+### 5.4. Cuentas de demostración
+
+| Cuenta | Rol de demostración |
+| --- | --- |
+| `farmer01@agrodecide.co` | Agricultor |
+| `farmer02@agrodecide.co` | Agricultor |
+| `farmer03@agrodecide.co` | Agricultor |
+| `farmer04@agrodecide.co` | Agricultor |
+| `farmer05@agrodecide.co` | Agricultor |
+
+La contraseña inicial corresponde al valor `DEV_PASSWORD` del `.env` utilizado al crear la base. Cada agricultor tiene una finca propia. Se pueden usar dos cuentas diferentes para comprobar el aislamiento de la información.
+
+### 5.5. Detener o reiniciar servicios
+
+```bash
+docker compose stop    # Detener sin eliminar contenedores
+docker compose start   # Iniciar nuevamente
+docker compose down    # Eliminar contenedores y red, conservando el volumen
+```
+
+**Advertencia:** `docker compose down -v` elimina también el volumen y sus datos. No utilizarlo sobre una base con información que se quiera conservar.
+
+Para inspeccionar la base de desarrollo mediante Adminer, abrir [http://localhost:8081](http://localhost:8081), seleccionar PostgreSQL, indicar servidor `db` y utilizar los valores locales de `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
+
+## 6. Variables de entorno y seguridad
+
+El archivo `.env.example` es la plantilla versionada. El archivo `.env` real está excluido mediante `.gitignore` y no debe añadirse a los commits ni aparecer en las capturas.
+
+### Configuración de Docker Compose
+
+| Variable de `.env` | Propósito |
+| --- | --- |
+| `DB_NAME` | Nombre de la base de datos de desarrollo. |
+| `DB_USER` | Usuario de PostgreSQL empleado por Compose. |
+| `DB_PASSWORD` | Contraseña de la base de datos. |
+| `JWT_SECRET` | Clave de firma JWT; como mínimo 32 bytes. |
+| `DEV_PASSWORD` | Contraseña inicial de los agricultores del seed de demostración. |
+
+### Variables internas del backend y de pruebas
+
+| Variable | Propósito |
+| --- | --- |
+| `AGRODECIDE_PG_DSN` | Conexión a PostgreSQL para la API y el seed. |
+| `AGRODECIDE_MIGRATION_DB_URL` | URL SQLAlchemy para ejecutar migraciones. |
+| `AGRODECIDE_TEST_CLEANUP_DSN` | Conexión de limpieza controlada de fixtures de integración. |
+| `AGRODECIDE_JWT_SECRET` | Secreto JWT utilizado por el backend. |
+| `AGRODECIDE_DEV_PASSWORD` | Contraseña para crear las cuentas sintéticas. |
+| `AGRODECIDE_V2_CORS_ORIGINS` | Orígenes web permitidos por la API v2. |
+| `PORT` | Puerto del servidor en Docker (8001 por defecto). |
+
+La API v2 requiere un token Bearer para sus rutas protegidas. Las contraseñas se almacenan como hashes Argon2id; la API limita el acceso a fincas según la cuenta autenticada. El cliente conserva el token en memoria y utiliza `sessionStorage` para recuperar la sesión en la misma pestaña; el cierre de sesión lo elimina.
+
+La configuración local de Compose usa un único usuario de PostgreSQL para migraciones y runtime. La separación de credenciales para entornos más restrictivos se describe en [POSTGRES_ROLE_SEPARATION.md](docs/POSTGRES_ROLE_SEPARATION.md). El servidor WSGI y los puertos publicados están destinados al desarrollo local; no constituyen un despliegue de producción seguro.
+
+## 7. Pruebas automatizadas
+
+Las pruebas del backend incluyen unidades de dominio, dobles de casos de uso, integración WSGI, integración con PostgreSQL y validaciones de los módulos agrícolas. Las pruebas del frontend usan `node:test` y dobles del cliente HTTP.
+
+### 7.1. Preparar una base de datos exclusiva para pruebas
+
+No ejecutar las pruebas de integración sobre la base de datos principal: algunas pruebas crean, modifican y eliminan registros. Los comandos siguientes se ejecutan desde la raíz del repositorio en PowerShell, con Docker Compose activo y `.env` creado.
+
+Instalar las dependencias:
+
+```powershell
+python -m pip install -r requirements-2.0.txt
+python -m pip install coverage
+```
+
+Crear una base independiente (solo la primera vez):
+
+```powershell
+$cfg = Get-Content .env | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]*=' } | ConvertFrom-StringData
+docker compose exec db createdb -U $cfg.DB_USER agrodecide_ci_pruebas
+```
+
+Si la base `agrodecide_ci_pruebas` ya existe, no es necesario crearla nuevamente. Si se levantaron los servicios con un nombre de proyecto específico mediante `-p`, usar el mismo nombre en los comandos de Compose.
+
+Configurar las variables de entorno en la terminal de pruebas:
+
+```powershell
+$cfg = Get-Content .env | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]*=' } | ConvertFrom-StringData
+$usuario = [uri]::EscapeDataString($cfg.DB_USER)
+$clave = [uri]::EscapeDataString($cfg.DB_PASSWORD)
+$env:AGRODECIDE_PG_DSN = "postgresql://${usuario}:${clave}@localhost:5432/agrodecide_ci_pruebas"
+$env:AGRODECIDE_MIGRATION_DB_URL = "postgresql+psycopg://${usuario}:${clave}@localhost:5432/agrodecide_ci_pruebas"
+$env:AGRODECIDE_TEST_CLEANUP_DSN = $env:AGRODECIDE_PG_DSN
+$env:AGRODECIDE_JWT_SECRET = $cfg.JWT_SECRET
+$env:AGRODECIDE_DEV_PASSWORD = $cfg.DEV_PASSWORD
+```
+
+Aplicar las migraciones:
+
+```powershell
+python -m alembic upgrade head
+```
+
+Cargar explícitamente los datos de referencia (catálogos, monedas y estados) antes de ejecutar las pruebas:
+
+```powershell
+@'
+import os
+import psycopg
+from pathlib import Path
+
+with psycopg.connect(os.environ["AGRODECIDE_PG_DSN"], autocommit=True) as conn:
+    if conn.execute("SELECT current_database()").fetchone()[0] != "agrodecide_ci_pruebas":
+        raise RuntimeError("Se requiere la base de datos exclusiva de pruebas.")
+    conn.execute(Path("database/seeds/reference_data.sql").read_text(encoding="utf-8"))
+
+print("Datos de referencia cargados correctamente.")
+'@ | python -
+```
+
+Crear los agricultores sintéticos:
+
+```powershell
+python -m database.seeds.seed_dev_farmers
+```
+
+Mantener esta terminal abierta para conservar las variables exportadas. Si se trabaja en Linux o macOS, exportar las mismas variables con `export`, emplear la misma base de pruebas y ejecutar el bloque Python con un heredoc. El workflow de CI contiene una secuencia equivalente para Ubuntu.
+
+### 7.2. Ejecutar el backend
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### 7.3. Ejecutar el frontend
 
 ```bash
 node --test "frontend/tests/*.test.js"
 ```
 
-## Cobertura
-
-Un comando genera la medición, el resumen en consola y el reporte HTML:
+### 7.4. Generar cobertura del backend
 
 ```bash
-python3 -m coverage run --source=agrodecide -m unittest discover -s tests && python3 -m coverage report -m && python3 -m coverage html -d docs/cobertura/html
+python -m coverage erase
+python -m coverage run --source=agrodecide -m unittest discover -s tests -v
+python -m coverage report -m
+python -m coverage html -d coverage-html
+python -m coverage xml -o coverage.xml
 ```
 
-En Windows reemplace `python3` por `py`. El reporte queda en
-`docs/cobertura/html/index.html`. Dominio y aplicación superan el 70 % exigido
-(97 % y 98 %). Detalles, cifras por módulo y análisis en
-[docs/cobertura/README.md](docs/cobertura/README.md).
+Abrir `coverage-html/index.html` en el navegador. En PowerShell:
 
-## Nota de compatibilidad: Argon2id sin libargon2 del sistema
-
-El hash de contraseñas usa Argon2id. Por defecto el backend carga la
-biblioteca del sistema `libargon2` mediante `ctypes`. En equipos donde esa
-biblioteca no está instalada (habitualmente Windows), antes fallaba el
-arranque con `RuntimeError: Se requiere la biblioteca del sistema libargon2`.
-
-Ahora el backend usa un **respaldo** automático: si `libargon2` del sistema
-no está disponible, emplea el paquete de Python
-[`argon2-cffi`](https://pypi.org/project/argon2-cffi/), que trae la
-implementación compilada. La selección es automática en
-`agrodecide/seguridad.py::crear_hash_argon2()`:
-
-1. Si `libargon2` del sistema existe, se usa esa (comportamiento original, sin cambios).
-2. Si no, se usa `argon2-cffi` con los mismos parámetros de coste.
-3. Si no hay ninguna de las dos, se lanza un error explicando ambas opciones.
-
-Para habilitar el respaldo en un equipo sin `libargon2`:
-
-```bash
-python3 -m pip install argon2-cffi
+```powershell
+Invoke-Item .\coverage-html\index.html
 ```
 
-En Linux con `libargon2` instalado no se requiere `argon2-cffi` y el
-comportamiento es idéntico al anterior. Los hashes generados por una u otra
-ruta son del mismo formato `$argon2id$...` y compatibles entre entornos.
+Los reportes pueden regenerarse en cualquier momento y no contienen una garantía de cobertura de todos los escenarios. No subir al repositorio archivos de cobertura generados localmente salvo que el equipo lo acuerde; CI los conserva como artefactos.
+
+### 7.5. Resultados de referencia
+
+| Indicador | Resultado validado |
+| --- | ---: |
+| Pruebas del backend aprobadas localmente | 79 de 79 |
+| Fallos y errores del backend | 0 |
+| Pruebas del backend omitidas | 0 |
+| Cobertura general de `agrodecide/` | 77 % |
+| Cobertura de `dominio.py` | 96 % |
+| Cobertura de `aplicacion.py` | 98 % |
+| Pruebas del frontend aprobadas sobre el código revisado | 22 de 22 |
+
+La medición local del backend corresponde a 1.550 de 2.013 sentencias ejecutadas. La cobertura incluye las capas de dominio, aplicación y los módulos agrícolas dentro de `agrodecide/`; no es una medida de cobertura global de todos los directorios del repositorio. La cobertura de `ai_handler.py` (21 %) e `iot_crud.py` (33 %) señala oportunidades de mejora.
+
+Durante la preparación de CI se corrigieron siete funciones simuladas `start_response` para aceptar el argumento opcional `exc_info` exigido por la interfaz WSGI. También se incluyó la preparación explícita de los datos de referencia y de los agricultores para evitar ejecuciones aparentemente exitosas con clases de integración omitidas.
+
+## 8. Trazabilidad del flujo principal
+
+La siguiente tabla relaciona las tres historias del flujo principal con sus pruebas automatizadas en la API v2 y el cliente web.
+
+| Historia del story map | Prueba automatizada | Archivo / alcance |
+| --- | --- | --- |
+| HU-02 — Inicio de sesión | `test_login_y_perfil_agricola` | [`tests/integracion/test_api_v2_agricola.py`](tests/integracion/test_api_v2_agricola.py): autenticación y perfil en la API agrícola con PostgreSQL. |
+| HU-12 — Consulta y selección de fincas | `test_lista_solo_fincas_del_usuario` | [`tests/integracion/test_api_v2_agricola.py`](tests/integracion/test_api_v2_agricola.py): listado de las fincas asociadas al agricultor autenticado. |
+| HU-04 — Catálogo de sensores | `farm route isolation and empty arrays` | [`frontend/tests/agricola.test.js`](frontend/tests/agricola.test.js): consulta del contexto de la finca y tratamiento de listas de sensores vacías mediante respuestas simuladas. |
+
+La HU-12 también cuenta con las pruebas complementarias `test_consulta_finca_propia`, `test_consulta_parcelas_propias` y `test_no_puede_consultar_finca_de_otro_agricultor`, ubicadas en el mismo archivo de integración de la API v2.
+
+## 9. Integración continua y control de versiones
+
+El workflow [`ci.yml`](.github/workflows/ci.yml) define el job **Pruebas y construccion Docker**. Se activa en cada pull request y en cada push a `main`.
+
+```mermaid
+flowchart TD
+    P[Pull request o push a main] --> E[Preparar PostgreSQL 17 y Python 3.12]
+    E --> I[Instalar dependencias y migrar]
+    I --> S[Cargar datos de referencia y agricultores]
+    S --> T[Pruebas del backend con Coverage.py]
+    T --> R[Verificar que no haya pruebas omitidas]
+    R --> C[Generar y subir reporte de cobertura]
+    C --> F[Pruebas del frontend con Node.js 22]
+    F --> D[Construir imagen Docker sin publicarla]
+    D --> V[Check aprobado]
+```
+
+Si una etapa falla, el job falla. El pipeline usa una base PostgreSQL temporal y credenciales ficticias exclusivas de CI; no necesita el `.env` personal del desarrollador. El paso de pruebas conserva el código de salida de la ejecución y rechaza las pruebas omitidas. La imagen se construye localmente en el runner mediante `docker build`, sin enviarse a ningún registro.
+
+### Consultar el reporte de cobertura en GitHub
+
+1. Abrir la pestaña [Actions](https://github.com/JuanDiegoMT/Ingesof2/actions/workflows/ci.yml).
+2. Seleccionar una ejecución del workflow **Integracion continua**.
+3. Revisar el job y sus etapas.
+4. En **Artifacts**, descargar `reporte-cobertura`, que contiene el reporte HTML, `coverage.xml` y `resultados-pruebas.txt`.
+5. Descomprimir el artefacto y abrir `coverage-html/index.html`.
+
+La ejecución del workflow en el pull request fue reportada como satisfactoria. La insignia al inicio de este documento muestra el estado de `main` cuando el workflow está integrado en esa rama.
+
+### Protección de la rama principal
+
+El procedimiento de trabajo es crear una rama, realizar commits, abrir un pull request y esperar las comprobaciones de CI antes de integrar. La configuración requerida del ruleset es:
+
+- Rama objetivo: `main` (estado activo).
+- Requerir pull request antes de integrar cambios.
+- Requerir el check **Pruebas y construccion Docker** en verde.
+- Evitar bypass no autorizado, eliminaciones y force pushes.
+
+
+## 10. Organización del repositorio
+
+```text
+.
+├── .github/workflows/       # Integración continua y publicación de imágenes
+├── agrodecide/              # Dominio, seguridad, aplicación y API v2
+├── backend/                 # Acceso a PostgreSQL
+├── database/                # Esquema, restricciones, vistas y seeds
+├── alembic/                 # Migraciones de base de datos
+├── docker/                  # Scripts de inicialización y servidor
+├── frontend/                # Cliente web y pruebas JavaScript
+├── tests/                   # Pruebas unitarias y de integración Python
+├── docs/                    # Documentación técnica y evidencias
+├── ml/                      # Componentes de aprendizaje maquinal y RAG
+├── Dockerfile               # Imagen multietapa del backend
+├── .dockerignore            # Exclusiones del contexto de construcción
+├── compose.yaml             # Servicios y volumen de Docker Compose
+├── .env.example             # Plantilla de configuración
+└── requirements-2.0.txt     # Dependencias Python del backend PostgreSQL
+```
+
+## 11. Documentación técnica
+
+- [API agrícola v2](docs/API_V2_AGRICOLA.md): rutas de autenticación, fincas y módulos de gestión agrícola.
+- [Documentación de base de datos](database/README.md): esquema y organización de la persistencia.
+- [Diagrama entidad-relación](docs/db/ENTITY_RELATIONSHIP_DIAGRAM.md).
+- [Diccionario de datos](docs/db/DATA_DICTIONARY.md).
+- [Separación de privilegios PostgreSQL](docs/POSTGRES_ROLE_SEPARATION.md).
+- [Contrato OpenAPI](openapi.yaml): documentación del contrato existente; no debe interpretarse como una descripción exhaustiva de todas las rutas v2.
