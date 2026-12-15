@@ -17,9 +17,7 @@
   .header-right { grid-column: 2; grid-row: 1; gap: 6px; display: flex; flex-wrap: nowrap; }
   #session-label, .header-right .status-dot { display: none; }
   .avatar { width: 44px; min-height: 44px; margin: 0; }
-  #agro-theme-toggle { position: static !important; min-height: 44px; width: 44px !important; max-width: 44px; padding: 0 !important; font-size: 0 !important; box-shadow: none !important; border-radius: 12px; }
-  #agro-theme-toggle::before { content: '☾'; font-size: 22px; }
-  html[data-agro-theme="dark"] #agro-theme-toggle::before { content: '☀'; }
+  #agro-theme-toggle { position: static !important; min-height: 44px !important; width: 44px !important; max-width: 44px; padding: 0 !important; font-size: 0 !important; border-radius: 50% !important; }
   .mobile-farm-slot { display: block; grid-column: 1/-1; grid-row: 3; min-width: 0; }
   .mobile-farm-slot:has(select[hidden]), .mobile-farm-slot:empty { display: none; }
   .mobile-farm-slot select { width: 100%; max-width: none !important; margin: 0; }
@@ -233,8 +231,8 @@
  html.has-real3d[data-agro-compact] .sidebar nav a[data-page]>span{font-size:24px!important}
  html.has-real3d[data-agro-theme="dark"] .sidebar{background:#14231d!important}
  html.has-real3d[data-agro-theme="dark"] .sidebar nav a[data-page]{color:white!important}
- .has-real3d .mobile-brand{font-size:20px;gap:10px}.has-real3d .mobile-brand img{width:42px;height:42px}@media(max-width:375px){.has-real3d .mobile-brand img{width:36px;height:36px}}.has-real3d .header-right{gap:3px}.has-real3d .avatar{width:38px;min-height:44px}
- .has-real3d #agro-theme-toggle{width:36px!important;min-width:36px}
+ .has-real3d .mobile-brand{font-size:20px;gap:10px}.has-real3d .mobile-brand img{width:42px;height:42px}@media(max-width:375px){.has-real3d .mobile-brand img{width:36px;height:36px}}.has-real3d .header-right{gap:3px}.has-real3d .avatar{width:44px;min-height:44px}
+ .has-real3d #agro-theme-toggle{width:44px!important;min-width:44px}
  .has-real3d .farm-3d{margin:8px;padding:12px}.has-real3d .farm-3d-heading{display:block}.has-real3d .farm-3d-heading>span{display:block;max-width:none;margin-top:8px}.has-real3d .farm-3d-heading h2{font-size:23px}
  .has-real3d .farm-3d-viewport{height:210px}.has-real3d .mobile-slides>.page{padding:14px 12px 24px}
  .has-real3d .farm-3d-controls[open] .farm-3d-toolbar{max-height:160px}.has-real3d .farm-3d-help{font-size:11px}
@@ -320,4 +318,70 @@
  .has-professional-art .mobile-brand span{font-size:20px}.has-professional-art .mobile-slides>.page{padding:14px 10px 28px}
  .has-professional-art .mobile-slides{height:calc(100% - var(--mobile-nav-height) - var(--mobile-footer-height) - 6px - env(safe-area-inset-bottom))}.has-professional-art main#contenido{flex:1;min-height:0}
  @media(max-width:375px){.environment-actions{gap:10px;padding:14px}.professional-scene-heading{padding:20px 16px 6px}.professional-scene-heading h2{font-size:28px}.environment-hotspot.button{max-width:160px;font-size:15px}.environment-figure img{height:430px}}
+}
+
+.avatar {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  border:1px solid #c8d3b6;
+  border-radius:50% !important;
+  background:#e0e7d4;
+  color:var(--green);
+  box-shadow:0 3px 8px #14271c18;
+}
+#agro-theme-toggle {
+  display:grid !important;
+  place-items:center;
+  width:44px !important;
+  height:44px !important;
+  min-width:44px !important;
+  min-height:44px !important;
+  max-width:44px !important;
+  padding:0 !important;
+  border:1px solid #c8d3b6 !important;
+  border-radius:50% !important;
+  background:#e0e7d4 !important;
+  color:var(--green) !important;
+  box-shadow:0 3px 8px #14271c18 !important;
+}
+#agro-theme-toggle svg {
+  display:block;
+  width:22px;
+  height:22px;
+}
+html[data-agro-theme="dark"] :is(.avatar,#agro-theme-toggle) {
+  background:#203a2a !important;
+  border-color:#355741 !important;
+  color:#fff !important;
+  box-shadow:0 3px 8px #0005 !important;
+}
+.sidebar nav a[data-page] {
+  transition:filter .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.sidebar nav a[data-page]:hover {
+  filter:brightness(1.08);
+  transform:translateY(-2px);
+}
+.sidebar nav a[data-page]:active {
+  filter:brightness(.94);
+  transform:scale(.97);
+}
+.avatar,
+#agro-theme-toggle {
+  transition:filter .16s ease, transform .16s ease;
+}
+.avatar:active,
+#agro-theme-toggle:active {
+  filter:brightness(.94);
+  transform:scale(.96);
+}
+@media(prefers-reduced-motion:reduce) {
+  .sidebar nav a[data-page],
+  .avatar,
+  #agro-theme-toggle {transition:none}
 }
