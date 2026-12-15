@@ -7,6 +7,7 @@ html[data-agro-theme="dark"] :is(.workspace,main,.page,.topbar,.sidebar,footer,.
 html[data-agro-theme="dark"] :is(.panel,.metrics article,.empty,.table-wrap,dialog,.chat-panel,.assistant-note,.add-sensor,.card) { background:#121715 !important; color:#fff !important; border-color:#29352e !important; box-shadow:none !important; }
 html[data-agro-theme="dark"] :is(.hero,.hero-copy,.hero-art) { background:#11251a !important; color:#fff !important; }
 html[data-agro-theme="dark"] :is(h1,h2,h3,h4,h5,h6,p,strong,small,label,span,th,td,li,a,.brand,.brand-dot,.metric-text,.breadcrumb,.date,.muted,.eyebrow,.example,.metric-foot,.art-caption,.chart-times,.chart-labels) { color:#fff !important; }
+html[data-agro-theme="dark"] .page > p { color:#253d25 !important; }
 html[data-agro-theme="dark"] :is(.pill,.avatar,.brand-icon,.metric-icon,.spark) { background:#203a2a !important; color:#fff !important; border-color:#355741 !important; }
 html[data-agro-theme="dark"] :is(button,.button) { background:#244a37 !important; color:#fff !important; border-color:#426950 !important; }
 html[data-agro-theme="dark"] :is(button.secondary,button.quiet,.close,#agro-theme-toggle) { background:#171e19 !important; color:#fff !important; }
