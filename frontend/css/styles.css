@@ -352,13 +352,30 @@ main {
   font-size:13px;
   color:var(--muted)}
 footer {
-  padding:35px 0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px 16px;
+  margin:18px 0 12px;
+  padding:12px 16px;
+  background:#fffef9;
+  border:1px solid var(--line);
+  border-radius:14px;
   color:var(--muted);
   font-size:11px}
-footer span {
-  margin:0 8px}
+@media(max-height:620px) {
+  main>footer {display:none}
+}
+.footer-brand {
+  color:var(--green);
+  font-weight:650}
+.footer-brand span {
+  margin:0 6px;
+  color:#7d926a}
 .footer-right {
-  float:right}
+  font-size:11px;
+  text-align:right}
 .empty {
   text-align:center;
   padding:45px 20px;
@@ -690,11 +707,9 @@ main {
   font-size:31px}
 .assistant-teaser .spark {
   float:right}
-.footer-right {
-  display:none}
 footer {
   font-size:10px;
-  padding:28px 0 12px}
+  padding:10px 14px}
 .empty h2 {
   font-size:28px}
 .empty p {
@@ -728,11 +743,6 @@ dialog {
 @media(max-width:700px) {
   #session-label,.header-right .status-dot {
   display:none}
-#motion-toggle {
-  font-size:10px;
-  max-width:95px;
-  line-height:1.2;
-  text-align:left}
 .hero-art {
   min-width:0}
 }
