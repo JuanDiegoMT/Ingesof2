@@ -324,7 +324,7 @@ python -m unittest discover -s tests -v
 ### 7.3. Ejecutar el frontend
 
 ```bash
-node --test "frontend/tests/*.test.js"
+python -m unittest discover -s tests -v
 ```
 
 ### 7.4. Generar cobertura del backend
