@@ -22,7 +22,7 @@ La aplicación utiliza la **API agrícola v2**, PostgreSQL y un cliente web adap
 
 | Módulo | Funcionalidad |
 | --- | --- |
-| Identidad | Inicio de sesión, consulta de perfil, token JWT y acceso a las fincas asociadas a la cuenta. |
+| Identidad | Inicio de sesión, consulta de perfil, token JWT, autorización por roles (agricultor y consultor) y acceso a las fincas asociadas a la cuenta. |
 | Fincas | Consulta de fincas, parcelas, ciclos de cultivo y resumen financiero. |
 | Monitoreo | Consulta de dispositivos, sensores, ubicación, profundidad, últimas lecturas e historial de observaciones. La interfaz incluye gestión de dispositivos y mediciones manuales. |
 | Mercado | Consulta de precios históricos disponibles en los datos del proyecto; no se presentan como cotizaciones en tiempo real. |
@@ -43,13 +43,17 @@ Recorrido: **Inicio de sesión → Mis fincas → Sensores**.
 
 ### Capturas del flujo principal
 
-Las capturas del flujo se organizan en `docs/evidencias/flujo-final/`, sin incluir contraseñas, tokens ni otros secretos.
+**HU-02 — Inicio de sesión como agricultor**
 
-| Captura | Contenido esperado | Archivo |
-| --- | --- | --- |
-| 1 | Pantalla de acceso con sesión iniciada o formulario sin contraseña visible. | `01-inicio-sesion.png` |
-| 2 | Listado de fincas propias y selección de una finca. | `02-consulta-fincas.png` |
-| 3 | Catálogo de dispositivos y sensores de la finca seleccionada. | `03-catalogo-sensores.png` |
+![Inicio de sesión como agricultor](docs/evidencias/flujo-final/01-inicio-sesion.png)
+
+**HU-12 — Consulta y selección de fincas**
+
+![Consulta de fincas propias](docs/evidencias/flujo-final/02-consulta-fincas.png)
+
+**HU-04 — Catálogo de sensores**
+
+![Catálogo de sensores de la finca seleccionada](docs/evidencias/flujo-final/03-catalogo-sensores.png)
 
 ## 3. Tecnologías
 
@@ -57,7 +61,7 @@ Las capturas del flujo se organizan en `docs/evidencias/flujo-final/`, sin inclu
 | --- | --- |
 | Backend | Python 3.12 en la imagen Docker; servidor WSGI y API REST agrícola v2. |
 | Persistencia | PostgreSQL 17, psycopg 3, SQL y migraciones con Alembic/SQLAlchemy. |
-| Autenticación | JWT HS256 y hash de contraseñas Argon2id. |
+| Autenticación | JWT HS256, hash de contraseñas Argon2id y autorización basada en roles. |
 | Cliente web | HTML, CSS y JavaScript sin framework; peticiones HTTP mediante `fetch`. |
 | Contenedores | Docker, Docker Compose y Adminer para inspección local de la base de datos. |
 | Pruebas | `unittest`, `node:test` y Coverage.py. |
@@ -96,7 +100,7 @@ El cliente web se sirve fuera de Docker y no se conecta directamente a PostgreSQ
 - `Dockerfile`: construcción multietapa sobre `python:3.12-slim`; separa la instalación de dependencias del entorno de ejecución y utiliza el usuario `app` (UID 1001), sin privilegios root.
 - `.dockerignore`: excluye, entre otros, los archivos locales de configuración sensible, dependencias locales, pruebas, documentación y el cliente web del contexto enviado al build.
 - `compose.yaml`: define los servicios `api`, `db` y `adminer`, el volumen `datos-db` y las comprobaciones de salud. La API espera que PostgreSQL esté saludable mediante `depends_on` con `condition: service_healthy`.
-- `docker/entrypoint.sh`: aplica las migraciones de Alembic, ejecuta el seed de agricultores y arranca el servidor.
+- `docker/entrypoint.sh`: aplica las migraciones de Alembic, ejecuta el seed de las cuentas de demostración y arranca el servidor.
 - `docker/serve.py`: permite que el servidor escuche en `0.0.0.0:8001` dentro del contenedor.
 
 Se utiliza Docker Compose en lugar de exigir instalaciones individuales de Python y PostgreSQL para el backend, reduciendo diferencias de configuración entre equipos. El volumen conserva los datos independientemente del ciclo de vida de los contenedores.
@@ -130,7 +134,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La plantilla contiene valores de ejemplo suficientes para iniciar el entorno local. No se necesita crear manualmente el esquema ni los agricultores. Para dejar los contenedores en segundo plano, se puede utilizar `docker compose up -d --build` en su lugar.
+La plantilla contiene valores de ejemplo suficientes para iniciar el entorno local. No se necesita crear manualmente el esquema ni las cuentas de demostración. Para dejar los contenedores en segundo plano, se puede utilizar `docker compose up -d --build` en su lugar.
 
 > Para un entorno distinto del desarrollo local, sustituir las credenciales y el secreto JWT de ejemplo antes del primer arranque. No usar estos valores para producción. Si se modifica la contraseña del seed después de que los usuarios ya existan, el seed no cambia automáticamente sus contraseñas.
 
@@ -158,7 +162,7 @@ O abrir [http://localhost:8001/api/v1/salud](http://localhost:8001/api/v1/salud)
 {"estado":"saludable","servicio":"AgroDecide API"}
 ```
 
-En una base vacía, Alembic aplica el esquema inicial y las migraciones posteriores. El seed crea cinco agricultores de ejemplo y sus fincas, parcelas y registros sintéticos. En reinicios, se reutiliza la información existente.
+En una base vacía, Alembic aplica el esquema inicial y las migraciones posteriores. El seed crea cinco agricultores y un consultor de ejemplo, junto con las fincas, parcelas, dispositivos, sensores y registros sintéticos. El consultor queda asignado a la finca de `farmer01`. En reinicios, el seed reutiliza la información existente y completa los datos de demostración sin duplicarlos. Las contraseñas no se imprimen en los logs de inicialización.
 
 ### 5.3. Ejecutar el cliente web
 
@@ -181,8 +185,9 @@ El entorno de Compose autoriza los orígenes `http://localhost:8080` y `http://1
 | `farmer03@agrodecide.co` | Agricultor |
 | `farmer04@agrodecide.co` | Agricultor |
 | `farmer05@agrodecide.co` | Agricultor |
+| `consultor01@agrodecide.co` | Consultor |
 
-La contraseña inicial corresponde al valor `DEV_PASSWORD` del `.env` utilizado al crear la base. Cada agricultor tiene una finca propia. Se pueden usar dos cuentas diferentes para comprobar el aislamiento de la información.
+La contraseña inicial corresponde al valor `DEV_PASSWORD` del `.env` utilizado al crear la base. Cada agricultor tiene una finca propia; el consultor tiene acceso de lectura a la finca de `farmer01`. Así se pueden comparar los permisos sobre los mismos recursos.
 
 ### 5.5. Detener o reiniciar servicios
 
@@ -208,7 +213,7 @@ El archivo `.env.example` es la plantilla versionada. El archivo `.env` real est
 | `DB_USER` | Usuario de PostgreSQL empleado por Compose. |
 | `DB_PASSWORD` | Contraseña de la base de datos. |
 | `JWT_SECRET` | Clave de firma JWT; como mínimo 32 bytes. |
-| `DEV_PASSWORD` | Contraseña inicial de los agricultores del seed de demostración. |
+| `DEV_PASSWORD` | Contraseña inicial de las cuentas del seed de demostración. |
 
 ### Variables internas del backend y de pruebas
 
@@ -223,6 +228,22 @@ El archivo `.env.example` es la plantilla versionada. El archivo `.env` real est
 | `PORT` | Puerto del servidor en Docker (8001 por defecto). |
 
 La API v2 requiere un token Bearer para sus rutas protegidas. Las contraseñas se almacenan como hashes Argon2id; la API limita el acceso a fincas según la cuenta autenticada. El cliente conserva el token en memoria y utiliza `sessionStorage` para recuperar la sesión en la misma pestaña; el cierre de sesión lo elimina.
+
+### Autorización basada en roles y manejo de errores
+
+La API v2 diferencia la autenticación (identificar al usuario) de la autorización (determinar qué operaciones puede realizar).
+
+| Operación sobre recursos autorizados | Agricultor | Consultor |
+| --- | --- | --- |
+| Iniciar sesión | Permitido | Permitido |
+| Consultar fincas, parcelas y sensores | Permitido | Permitido |
+| Consultar mediciones | Permitido | Permitido |
+| Crear, modificar o eliminar dispositivos y mediciones | Permitido | HTTP 403 |
+| Escrituras en los módulos agrícolas | Permitido | HTTP 403 |
+
+La pertenencia a la finca se verifica independientemente del rol. El backend obtiene los roles de la identidad autenticada en PostgreSQL; no acepta un rol suministrado por el cliente como prueba de autorización. En [`agrodecide/v2.py`](agrodecide/v2.py), las operaciones protegidas de escritura pasan por `exigir_escritura()` de [`agrodecide/identidad_agricola.py`](agrodecide/identidad_agricola.py) antes de llegar al manejador correspondiente. Las solicitudes sin autenticación válida reciben HTTP 401; las escrituras denegadas por rol reciben HTTP 403 con el código `permiso_insuficiente`.
+
+Para comprobar la autorización desde el cliente, iniciar sesión con `consultor01@agrodecide.co`, consultar la finca asignada y abrir **Sensores → Gestionar dispositivos y mediciones**. Seleccionar un despliegue activo, completar una medición válida y pulsar **Crear medición**. La interfaz informa `403 · No tienes permiso de escritura con este rol.` y el servidor rechaza la petición sin modificar los datos. El estado HTTP 403 se puede comprobar en Network (Red) del navegador. Con la cuenta `farmer01@agrodecide.co`, una medición válida puede registrarse correctamente.
 
 La configuración local de Compose usa un único usuario de PostgreSQL para migraciones y runtime. La separación de credenciales para entornos más restrictivos se describe en [POSTGRES_ROLE_SEPARATION.md](docs/POSTGRES_ROLE_SEPARATION.md). El servidor WSGI y los puertos publicados están destinados al desarrollo local; no constituyen un despliegue de producción seguro.
 
@@ -286,7 +307,7 @@ print("Datos de referencia cargados correctamente.")
 '@ | python -
 ```
 
-Crear los agricultores sintéticos:
+Crear las cuentas y los datos sintéticos (incluido el consultor):
 
 ```powershell
 python -m database.seeds.seed_dev_farmers
@@ -303,7 +324,7 @@ python -m unittest discover -s tests -v
 ### 7.3. Ejecutar el frontend
 
 ```bash
-node --test "frontend/tests/*.test.js"
+python -m unittest discover -s tests -v
 ```
 
 ### 7.4. Generar cobertura del backend
@@ -324,21 +345,42 @@ Invoke-Item .\coverage-html\index.html
 
 Los reportes pueden regenerarse en cualquier momento y no contienen una garantía de cobertura de todos los escenarios. No subir al repositorio archivos de cobertura generados localmente salvo que el equipo lo acuerde; CI los conserva como artefactos.
 
-### 7.5. Resultados de referencia
+### 7.5. Pruebas de roles y autorización
 
-| Indicador | Resultado validado |
-| --- | ---: |
-| Pruebas del backend aprobadas localmente | 79 de 79 |
-| Fallos y errores del backend | 0 |
-| Pruebas del backend omitidas | 0 |
-| Cobertura general de `agrodecide/` | 77 % |
-| Cobertura de `dominio.py` | 96 % |
-| Cobertura de `aplicacion.py` | 98 % |
-| Pruebas del frontend aprobadas sobre el código revisado | 22 de 22 |
+La suite incluye seis pruebas unitarias y ocho pruebas de integración adicionales para la autorización en la API v2.
 
-La medición local del backend corresponde a 1.550 de 2.013 sentencias ejecutadas. La cobertura incluye las capas de dominio, aplicación y los módulos agrícolas dentro de `agrodecide/`; no es una medida de cobertura global de todos los directorios del repositorio. La cobertura de `ai_handler.py` (21 %) e `iot_crud.py` (33 %) señala oportunidades de mejora.
+```bash
+python -m unittest tests.unit.test_autorizacion_v2 -v
+python -m unittest tests.integracion.test_roles_agricolas_v2 -v
+```
 
-Durante la preparación de CI se corrigieron siete funciones simuladas `start_response` para aceptar el argumento opcional `exc_info` exigido por la interfaz WSGI. También se incluyó la preparación explícita de los datos de referencia y de los agricultores para evitar ejecuciones aparentemente exitosas con clases de integración omitidas.
+| Comprobación | Prueba de integración |
+| --- | --- |
+| Inicio de sesión del consultor y finca asignada | `test_consultor_login_y_finca_asignada` |
+| Lectura de sensores y mediciones | `test_consultor_lee_catalogo_y_mediciones` |
+| Aislamiento de fincas ajenas | `test_consultor_no_lee_finca_ajena` |
+| Creación de medición denegada | `test_consultor_no_puede_crear_medicion_403` |
+| Modificación y eliminación denegadas | `test_consultor_no_puede_modificar_ni_eliminar_medicion_403` |
+| Escrituras denegadas en otros módulos | `test_consultor_no_puede_escribir_en_otros_modulos` |
+| Creación de medición por agricultor | `test_agricultor_puede_crear_medicion_201` |
+| Solicitud sin token | `test_sin_token_no_puede_escribir_401` |
+
+Las pruebas se encuentran en [`tests/integracion/test_roles_agricolas_v2.py`](tests/integracion/test_roles_agricolas_v2.py) y [`tests/unit/test_autorizacion_v2.py`](tests/unit/test_autorizacion_v2.py). El workflow de CI las descubre y ejecuta junto con las demás pruebas del backend.
+
+### 7.6. Resultados de validación
+
+| Indicador | Resultado |
+| --- | --- |
+| Suite base del backend | 79 pruebas aprobadas |
+| Pruebas adicionales de autorización | 14 (6 unitarias y 8 de integración) |
+| Suite del backend con autorización | 93 pruebas (79 + 14); ejecución local reportada como satisfactoria |
+| Suite del frontend | 22 pruebas en la versión revisada; ejecución local reportada como satisfactoria |
+| Inicio de sesión con consultor y error HTTP 403 | Comprobados desde el cliente web |
+| Cobertura general de referencia de `agrodecide/` | 77 % antes de incorporar autorización |
+
+La cobertura se calcula sobre `agrodecide/`; el reporte generado por CI para cada commit contiene la medición de esa versión.
+
+Durante la preparación de CI se corrigieron siete funciones simuladas `start_response` para aceptar el argumento opcional `exc_info` exigido por la interfaz WSGI. También se incluyó la preparación explícita de los datos de referencia y de las cuentas de demostración para evitar ejecuciones aparentemente exitosas con clases de integración omitidas.
 
 ## 8. Trazabilidad del flujo principal
 
@@ -348,7 +390,7 @@ La siguiente tabla relaciona las tres historias del flujo principal con sus prue
 | --- | --- | --- |
 | HU-02 — Inicio de sesión | `test_login_y_perfil_agricola` | [`tests/integracion/test_api_v2_agricola.py`](tests/integracion/test_api_v2_agricola.py): autenticación y perfil en la API agrícola con PostgreSQL. |
 | HU-12 — Consulta y selección de fincas | `test_lista_solo_fincas_del_usuario` | [`tests/integracion/test_api_v2_agricola.py`](tests/integracion/test_api_v2_agricola.py): listado de las fincas asociadas al agricultor autenticado. |
-| HU-04 — Catálogo de sensores | `farm route isolation and empty arrays` | [`frontend/tests/agricola.test.js`](frontend/tests/agricola.test.js): consulta del contexto de la finca y tratamiento de listas de sensores vacías mediante respuestas simuladas. |
+| HU-04 — Catálogo de sensores | `test_consultor_lee_catalogo_y_mediciones` y `farm route isolation and empty arrays` | [`tests/integracion/test_roles_agricolas_v2.py`](tests/integracion/test_roles_agricolas_v2.py) y [`frontend/tests/agricola.test.js`](frontend/tests/agricola.test.js). |
 
 La HU-12 también cuenta con las pruebas complementarias `test_consulta_finca_propia`, `test_consulta_parcelas_propias` y `test_no_puede_consultar_finca_de_otro_agricultor`, ubicadas en el mismo archivo de integración de la API v2.
 
@@ -360,7 +402,7 @@ El workflow [`ci.yml`](.github/workflows/ci.yml) define el job **Pruebas y const
 flowchart TD
     P[Pull request o push a main] --> E[Preparar PostgreSQL 17 y Python 3.12]
     E --> I[Instalar dependencias y migrar]
-    I --> S[Cargar datos de referencia y agricultores]
+    I --> S[Cargar datos de referencia y cuentas de demostración]
     S --> T[Pruebas del backend con Coverage.py]
     T --> R[Verificar que no haya pruebas omitidas]
     R --> C[Generar y subir reporte de cobertura]
@@ -390,6 +432,7 @@ El procedimiento de trabajo es crear una rama, realizar commits, abrir un pull r
 - Requerir el check **Pruebas y construccion Docker** en verde.
 - Evitar bypass no autorizado, eliminaciones y force pushes.
 
+La activación del ruleset requiere permisos administrativos del repositorio.
 
 ## 10. Organización del repositorio
 

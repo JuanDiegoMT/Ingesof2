@@ -185,6 +185,22 @@ class IdentidadAgricola:
             "farms": farms,
         }
 
+    @staticmethod
+    def autorizar(usuario: dict, *roles_permitidos: str) -> None:
+        """Exige un rol de la cuenta resuelto en el servidor, no del cliente."""
+        roles = set(usuario.get("roles", []))
+        if not roles.intersection(roles_permitidos):
+            raise ErrorAPI(403, "permiso_insuficiente",
+                           "El rol no tiene permiso para esta operación.")
+
+    @staticmethod
+    def exigir_escritura(usuario: dict) -> None:
+        """El consultor es de solo lectura; no basta con pertenecer a una finca."""
+        roles = set(usuario.get("roles", []))
+        if "consultor" in roles or not roles.intersection({"agricultor", "administrador"}):
+            raise ErrorAPI(403, "permiso_insuficiente",
+                           "No tienes permiso de escritura con este rol.")
+
     def exigir_acceso_finca(self, usuario: dict, farm_id: int) -> dict:
         if type(farm_id) is not int or farm_id < 1:
             raise ErrorAPI(400, "finca_invalida", "farm_id debe ser un entero positivo.")
